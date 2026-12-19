@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Рыбалка на Дону</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a0f1f;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;}
+  canvas{display:block;position:fixed;inset:0;}
+  #hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 6px;pointer-events:none;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7);font-size:12px;line-height:1.4;z-index:6;}
+  #stats{font-weight:600;font-size:13px;}
+  #stats b{color:#ffd166;}
+  #stats b.lvl{color:#c4a5ff;}
+  #xpRow{display:flex;align-items:center;gap:6px;margin-top:3px;}
+  #xpBar{flex:0 0 110px;height:6px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;}
+  #xpFill{height:100%;width:0%;background:linear-gradient(90deg,#a78bfa,#7c3aed);border-radius:3px;transition:width .4s;}
+  #xpText{font-size:10px;opacity:.8;}
+  #line2{opacity:.8;font-size:11px;margin-top:2px;}
+  #line3{opacity:.75;font-size:10.5px;margin-top:1px;color:#ffe08a;}
+  #methodBar{position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:0;right:0;padding:0 10px;display:flex;gap:4px;z-index:7;}
+  #methodBar button{flex:1;background:rgba(8,16,28,.7);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);color:#a8b8c8;font-size:11px;font-weight:600;padding:7px 4px;border-radius:10px;font-family:inherit;cursor:pointer;transition:all .15s;}
+  #methodBar button.active{background:rgba(80,160,220,.35);color:#fff;border-color:rgba(120,200,255,.5);}
+  #locBar{position:fixed;top:calc(env(safe-area-inset-top) + 98px);left:10px;z-index:7;display:flex;gap:6px;flex-wrap:wrap;}
+  #locBtn,#busBtn{background:rgba(8,16,28,.8);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);color:#fff;font-size:11px;font-weight:600;padding:6px 12px;border-radius:20px;font-family:inherit;cursor:pointer;}
+  #busBtn{background:rgba(255,180,60,.25);border-color:rgba(255,200,80,.45);color:#ffe9a8;}
+  #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 94px);text-align:center;color:#fff;font-size:15px;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,.9);pointer-events:none;padding:0 20px;z-index:4;transition:opacity .2s;}
+  #hint.bite{color:#ffe14d;font-size:24px;animation:pulse .35s infinite alternate;}
+  #hint.warn{color:#ffb03a;}
+  @keyframes pulse{from{transform:scale(1);}to{transform:scale(1.08);}}
+  #nav{position:fixed;bottom:0;left:0;right:0;padding:4px 2px calc(env(safe-area-inset-bottom) + 4px);display:flex;background:linear-gradient(to top,rgba(5,10,20,.97),rgba(5,10,20,.78));backdrop-filter:blur(8px);z-index:10;}
+  #nav button{flex:1;background:transparent;border:none;color:#a8b8c8;font-size:9px;font-weight:600;padding:5px 0;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit;}
+  #nav button .ico{font-size:18px;line-height:1;}
+  #nav button.active{color:#fff;background:rgba(80,160,220,.25);}
+  .panel{position:fixed;top:calc(env(safe-area-inset-top) + 62px);bottom:calc(env(safe-area-inset-bottom) + 62px);left:0;right:0;overflow-y:auto;padding:12px 12px 20px;z-index:5;background:rgba(8,16,28,.95);backdrop-filter:blur(6px);color:#e0e8f0;}
+  .panel.hidden{display:none;}
+  .panel h2{font-size:18px;margin-bottom:3px;font-weight:700;}
+  .panel .sub{font-size:12px;opacity:.7;margin-bottom:12px;}
+  .card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:11px;margin-bottom:7px;}
+  .card.owned{border-color:rgba(120,220,140,.4);background:rgba(80,180,100,.08);}
+  .card.current{border-color:rgba(255,220,100,.55);background:rgba(255,200,80,.1);}
+  .card.locked{opacity:.55;}
+  .card .row{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .card .title{font-weight:600;font-size:13px;margin-bottom:3px;}
+  .card .desc{font-size:10.5px;opacity:.7;line-height:1.4;}
+  .card .price{font-weight:700;color:#ffd166;font-size:11px;white-space:nowrap;}
+  .card .btn{background:#3b82f6;color:white;border:none;padding:7px 12px;border-radius:8px;font-weight:600;font-size:11px;cursor:pointer;font-family:inherit;}
+  .card .btn.buy{background:#10b981;}
+  .sectionTitle{font-size:13px;font-weight:700;color:#8ec0e0;margin:14px 4px 6px;text-transform:uppercase;letter-spacing:.5px;opacity:.85;}
+  .tabs{display:flex;gap:3px;margin-bottom:12px;background:rgba(255,255,255,.05);padding:3px;border-radius:10px;overflow-x:auto;}
+  .tabs button{flex:1;min-width:60px;background:transparent;border:none;color:#90a0b0;padding:7px 0;border-radius:7px;font-size:10.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .tabs button.active{background:rgba(80,160,220,.32);color:#fff;}
+  .fishRow{display:flex;justify-content:space-between;align-items:center;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px;}
+  .fishRow .name{font-weight:600;}
+  .fishRow .wt{opacity:.75;font-size:11px;margin-left:6px;}
+  .fishRow .price{color:#ffd166;font-weight:700;}
+  .bigBtn{width:100%;padding:13px;border:none;border-radius:12px;background:#10b981;color:white;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;margin-top:12px;}
+  .empty{text-align:center;padding:36px 20px;opacity:.55;font-size:13px;}
+  .recordItem{padding:9px 10px;background:rgba(255,255,255,.03);border-radius:9px;margin-bottom:6px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .recordItem .rn{font-weight:600;}
+  .recordItem .rt{font-size:10px;opacity:.6;margin-top:2px;}
+  .recordItem .rw{color:#ffd166;font-weight:700;white-space:nowrap;}
+  .locItem{padding:11px;background:rgba(255,255,255,.04);border-radius:10px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .locItem.current{border:1px solid rgba(255,220,100,.5);background:rgba(255,200,80,.1);}
+  .locItem.locked{opacity:.6;}
+  .locItem .ln{font-weight:600;font-size:13px;}
+  .locItem .ld{font-size:11px;opacity:.65;margin-top:2px;}
+  #card{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:8;}
+  #card.show{opacity:1;pointer-events:auto;}
+  .cardInner{background:rgba(12,28,44,.95);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px 30px;text-align:center;color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.55);transform:scale(.85);transition:transform .25s;display:flex;flex-direction:column;align-items:center;}
+  #card.show .cardInner{transform:scale(1);}
+  .fishImg{width:140px;height:80px;object-fit:contain;margin-bottom:10px;filter:drop-shadow(0 4px 6px rgba(0,0,0,0.4));}
+  .fishName{font-size:22px;font-weight:700;margin-bottom:4px;color:#ffe9a8;}
+  .fishWeight{font-size:16px;margin-bottom:3px;color:#bfe3ff;}
+  .fishValue{font-size:13px;color:#7ee08c;font-weight:600;}
+  .newRec{font-size:11px;color:#ffd166;margin-top:6px;font-weight:700;}
+  .tapHint{margin-top:12px;font-size:10px;opacity:.55;}
+  #overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:9;display:none;align-items:center;justify-content:center;padding:20px;}
+  #overlay.show{display:flex;}
+  #overlayInner{background:rgba(12,28,44,.98);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:16px;width:100%;max-width:400px;max-height:80vh;overflow-y:auto;color:#fff;}
+  #overlayInner h3{font-size:15px;margin-bottom:10px;}
+  .achGrid{display:grid;grid-template-columns:1fr;gap:7px;}
+  .achCard{padding:11px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:11px;transition:all .3s;}
+  .achCard.unlocked{background:linear-gradient(135deg,rgba(167,139,250,.18),rgba(124,58,237,.08));border-color:rgba(167,139,250,.5);}
+  .achCard.locked{opacity:.5;}
+  .achIcon{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+  .achCard.unlocked .achIcon{background:linear-gradient(135deg,#a78bfa,#7c3aed);box-shadow:0 3px 12px rgba(124,58,237,.5);}
+  .achInfo{flex:1;min-width:0;}
+  .achName{font-weight:700;font-size:13px;color:#fff;margin-bottom:2px;}
+  .achDesc{font-size:11px;opacity:.7;line-height:1.3;}
+  .achCard.unlocked .achName{color:#c4a5ff;}
+  .achProg{margin:10px 0 14px;padding:10px 12px;background:rgba(255,255,255,.04);border-radius:10px;}
+  .achProgTop{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:6px;}
+  .achProgBar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;}
+  .achProgFill{height:100%;background:linear-gradient(90deg,#4fd47a,#8ef0a4);border-radius:4px;transition:width .4s;}
+  .achCat{font-size:11px;font-weight:700;color:#8ec0e0;margin:14px 4px 6px;text-transform:uppercase;letter-spacing:.5px;opacity:.85;}
+  .toast{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;max-width:380px;margin:0 auto;background:linear-gradient(135deg,rgba(124,58,237,.97),rgba(167,139,250,.95));color:#fff;padding:12px 14px;border-radius:14px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 40px rgba(124,58,237,.55),0 0 0 1px rgba(255,255,255,.15) inset;z-index:100;transform:translateY(-140%);transition:transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none;}
+  .toast.show{transform:translateY(0);}
+  .toastIcon{font-size:26px;flex-shrink:0;}
+  .toastTitle{font-weight:700;font-size:13px;margin-bottom:1px;}
+  .toastDesc{font-size:11px;opacity:.9;line-height:1.3;}
+  .savelyBox{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:rgba(255,255,255,.05);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);}
+  .savelyAvatar{width:50px;height:50px;border-radius:50%;background:#2a3a4a;border:2px solid #ffd166;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  #minimap{position:fixed;top:calc(env(safe-area-inset-top) + 130px);left:10px;width:110px;height:110px;border-radius:10px;background:#16351c;border:2px solid #3a6a44;box-shadow:0 4px 14px rgba(0,0,0,.55);overflow:hidden;z-index:6;transition:width .25s,height .25s,top .25s,left .25s;}
+  #minimap.expanded{width:calc(100vw - 20px);height:calc(100vh - 90px);top:70px;left:10px;border-radius:14px;}
+  #minimap svg{width:100%;height:100%;display:block;}
+  .mm-label{position:absolute;bottom:4px;left:6px;font-size:9px;color:#cfe8d2;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:6px;}
+  #travel{position:fixed;inset:0;z-index:45;background:#0a0f1f;display:none;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-align:center;}
+  #travel.show{display:flex;}
+  #travel svg{width:100%;height:55%;max-height:380px;}
+  #travelText{font-size:14px;font-weight:600;padding:0 20px;}
+  #travelSub{font-size:12px;opacity:.7;margin-top:6px;padding:0 20px;}
+  @media (max-width:420px){ #minimap{width:90px;height:90px;} }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="stats"></div>
+  <div id="xpRow"><div id="xpBar"><div id="xpFill"></div></div><span id="xpText">XP 0/50</span></div>
+  <div id="line2"></div>
+  <div id="line3"></div>
+</div>
+<div id="methodBar">
+  <button data-method="float" class="active">🎣 Поплавок</button>
+  <button data-method="feeder">🪝 Донка</button>
+  <button data-method="spin">🎣 Спиннинг</button>
+</div>
+<div id="locBar">
+  <button id="locBtn">📍 Кременская</button>
+  <button id="busBtn">🚌 Маршрутка 06:00</button>
+</div>
+<div id="minimap" onclick="toggleMinimap()">
+  <svg viewBox="0 0 200 200" id="mm-svg">
+    <rect width="200" height="200" fill="#1c3b22"/>
+    <path d="M0,14 Q50,6 100,12 T200,8 L200,34 Q150,42 100,36 T0,40 Z" fill="#2a6f9e"/>
+    <path d="M0,70 Q60,64 100,72 T200,68 L200,112 Q140,120 100,114 T0,118 Z" fill="#2e5d3a"/>
+    <ellipse cx="138" cy="88" rx="10" ry="12" fill="#2a6f9e" stroke="#4fa3d8" stroke-width="1"/>
+    <path d="M40,190 L40,130" stroke="#6b5a3a" stroke-width="4"/>
+    <path d="M40,130 L160,130" stroke="#6b5a3a" stroke-width="4"/>
+    <path d="M100,130 L100,70" stroke="#6b5a3a" stroke-width="4"/>
+    <path d="M20,160 L180,160" stroke="#6b5a3a" stroke-width="3"/>
+    <g fill="#c9b79a" stroke="#8a3b2e" stroke-width=".8">
+      <rect x="44" y="124" width="6" height="5"/><rect x="54" y="124" width="6" height="5"/>
+      <rect x="64" y="124" width="6" height="5"/><rect x="74" y="124" width="6" height="5"/>
+      <rect x="86" y="124" width="6" height="5"/><rect x="104" y="124" width="6" height="5"/>
+      <rect x="114" y="124" width="6" height="5"/><rect x="124" y="124" width="6" height="5"/>
+      <rect x="44" y="136" width="6" height="5"/><rect x="54" y="136" width="6" height="5"/>
+      <rect x="64" y="136" width="6" height="5"/><rect x="74" y="136" width="6" height="5"/>
+      <rect x="86" y="136" width="6" height="5"/><rect x="104" y="136" width="6" height="5"/>
+      <rect x="114" y="136" width="6" height="5"/><rect x="124" y="136" width="6" height="5"/>
+      <rect x="44" y="154" width="6" height="5"/><rect x="54" y="154" width="6" height="5"/>
+      <rect x="64" y="154" width="6" height="5"/><rect x="74" y="154" width="6" height="5"/>
+      <rect x="86" y="154" width="6" height="5"/><rect x="104" y="154" width="6" height="5"/>
+      <rect x="114" y="154" width="6" height="5"/><rect x="124" y="154" width="6" height="5"/>
+    </g>
+    <g transform="translate(108,168)">
+      <rect x="0" y="4" width="8" height="10" fill="#f2f2ee" stroke="#c9b79a" stroke-width=".5"/>
+      <ellipse cx="4" cy="2" rx="3" ry="2" fill="#d8c37a"/>
+      <rect x="3.2" y="-3" width="1.6" height="4" fill="#d8c37a"/>
+    </g>
+    <circle cx="78" cy="130" r="6" fill="rgba(255,140,0,.35)" stroke="#ff8c00" stroke-width="2"/>
+    <rect x="75" y="128" width="6" height="5" fill="#c9b79a" stroke="#8a3b2e" stroke-width="1"/>
+    <polyline points="78,130 100,130 100,70 115,55 128,45 138,32"
+      fill="none" stroke="#5fd07a" stroke-width="3" stroke-dasharray="5 4" stroke-linecap="round">
+      <animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1s" repeatCount="indefinite"/>
+    </polyline>
+    <path d="M138,32 Q130,26 134,20 Q138,14 132,10"
+      fill="none" stroke="#5fd07a" stroke-width="2.5" stroke-dasharray="4 3">
+      <animate attributeName="stroke-dashoffset" from="0" to="-14" dur="1.2s" repeatCount="indefinite"/>
+    </path>
+    <polygon points="130,8 138,12 130,16" fill="#ffcc4d" stroke="#c99a00" stroke-width=".5"/>
+    <circle id="mm-player" cx="78" cy="130" r="4" fill="#ff5d5d" stroke="#fff" stroke-width="1.5"/>
+  </svg>
+  <div class="mm-label">Станица Кременская</div>
+</div>
+
+<nav id="nav">
+  <button data-screen="fish" class="active"><span class="ico">🎣</span>Рыбалка</button>
+  <button data-screen="net"><span class="ico">🪣</span>Садок</button>
+  <button data-screen="shop"><span class="ico">🏪</span>Магазин</button>
+  <button data-screen="market"><span class="ico">💰</span>Рынок</button>
+  <button data-screen="records"><span class="ico">🏆</span>Рекорды</button>
+  <button data-screen="ach"><span class="ico">🎖</span>Достижения</button>
+</nav>
+<div id="panel-net" class="panel hidden"></div>
+<div id="panel-shop" class="panel hidden"></div>
+<div id="panel-market" class="panel hidden"></div>
+<div id="panel-records" class="panel hidden"></div>
+<div id="panel-ach" class="panel hidden"></div>
+<div id="card"><div class="cardInner">
+  <img id="fishImg" class="fishImg" alt="Рыба" src="">
+  <div class="fishName" id="fishName"></div>
+  <div class="fishWeight" id="fishWeight"></div>
+  <div class="fishValue" id="fishValue"></div>
+  <div class="newRec" id="newRec" style="display:none">🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="tapHint">нажми, чтобы продолжить</div>
+</div></div>
+<div id="overlay"><div id="overlayInner"></div></div>
+
+<div id="travel">
+  <svg id="travelSvg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="t-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1a2a4a"/><stop offset="55%" stop-color="#e08a5a"/>
+        <stop offset="100%" stop-color="#ffd090"/>
+      </linearGradient>
+      <linearGradient id="t-water" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffb070"/><stop offset="40%" stop-color="#4a6a9e"/>
+        <stop offset="100%" stop-color="#142a44"/>
+      </linearGradient>
+      <radialGradient id="t-sun" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fff6c8"/><stop offset="50%" stop-color="#ffcc4d"/>
+        <stop offset="100%" stop-color="rgba(255,204,77,0)"/>
+      </radialGradient>
+    </defs>
+    <rect width="400" height="240" fill="url(#t-sky)"/>
+    <circle cx="300" cy="150" r="40" fill="url(#t-sun)"/>
+    <rect x="0" y="140" width="400" height="100" fill="url(#t-water)"/>
+    <g id="t-boat">
+      <path d="M150,160 Q200,180 250,160 L245,165 Q200,185 155,165 Z" fill="#3a2a1a"/>
+      <rect x="190" y="145" width="20" height="18" fill="#2a1a0e"/>
+      <line x1="200" y1="145" x2="200" y2="120" stroke="#1a0e04" stroke-width="2"/>
+      <circle cx="200" cy="120" r="5" fill="#ffcc4d"/>
+    </g>
+    <g id="t-waves" opacity=".4" stroke="#fff" stroke-width="1.5">
+      <line x1="20" y1="180" x2="90" y2="180"/>
+      <line x1="140" y1="200" x2="220" y2="200"/>
+      <line x1="280" y1="220" x2="360" y2="220"/>
+    </g>
+  </svg>
+  <div id="travelText">Переправа на лодке...</div>
+  <div id="travelSub">Лодочник везёт вас вверх по течению</div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const elStats = document.getElementById('stats');
+const elXpFill = document.getElementById('xpFill');
+const elXpText = document.getElementById('xpText');
+const elLine2 = document.getElementById('line2');
+const elLine3 = document.getElementById('line3');
+const elHint = document.getElementById('hint');
+const elNav = document.getElementById('nav');
+const elCard = document.getElementById('card');
+const elFName = document.getElementById('fishName');
+const elFWeight = document.getElementById('fishWeight');
+const elFValue = document.getElementById('fishValue');
+const elNewRec = document.getElementById('newRec');
+const elFishImg = document.getElementById('fishImg');
+const methodBar = document.getElementById('methodBar');
+const locBtn = document.getElementById('locBtn');
+const busBtn = document.getElementById('busBtn');
+const overlay = document.getElementById('overlay');
+const overlayInner = document.getElementById('overlayInner');
+const panelNet = document.getElementById('panel-net');
+const panelShop = document.getElementById('panel-shop');
+const panelMarket = document.getElementById('panel-market');
+const panelRecords = document.getElementById('panel-records');
+const panelAch = document.getElementById('panel-ach');
+const travelEl = document.getElementById('travel');
+const travelText = document.getElementById('travelText');
+const travelSub = document.getElementById('travelSub');
+const travelBoat = document.getElementById('t-boat');
+
+let W=0, H=0, DPR=1, wy=0;
+
+/* ==================== УТИЛИТЫ ==================== */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+function fmtMoney(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';}
+function fmtWeight(w){return w<1?Math.round(w*1000)+' г':w.toFixed(2).replace('.',',')+' кг';}
+function fmtTime(h){const hh=Math.floor(h),mm=Math.floor((h-hh)*60);return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');}
+function timeOfDay(h){return h>=5&&h<11?'morning':h>=11&&h<17?'day':h>=17&&h<22?'evening':'night';}
+function timeName(h){return {morning:'Утро',day:'День',evening:'Вечер',night:'Ночь'}[timeOfDay(h)];}
+function lerpColor(a,b,t){
+  const ar=parseInt(a.slice(1,3),16),ag=parseInt(a.slice(3,5),16),ab=parseInt(a.slice(5,7),16);
+  const br=parseInt(b.slice(1,3),16),bg=parseInt(b.slice(3,5),16),bb=parseInt(b.slice(5,7),16);
+  return `rgb(${Math.round(ar+(br-ar)*t)},${Math.round(ag+(bg-ag)*t)},${Math.round(ab+(bb-ab)*t)})`;
+}
+function getColors(keys,h){
+  h=((h%24)+24)%24;
+  for(let i=0;i<keys.length-1;i++){
+    const a=keys[i],b=keys[i+1];
+    if(h>=a.h&&h<=b.h){const t=(h-a.h)/(b.h-a.h);return {top:lerpColor(a.top,b.top,t),bot:lerpColor(a.bot,b.bot,t)};}
+  }
+  return {top:keys[0].top,bot:keys[0].bot};
+}
+function applyTint(rgb,tint){
+  const m=rgb.match(/(\d+),(\d+),(\d+)/); if(!m) return rgb;
+  return `rgb(${clamp(Math.round(+m[1]*tint[0]),0,255)},${clamp(Math.round(+m[2]*tint[1]),0,255)},${clamp(Math.round(+m[3]*tint[2]),0,255)})`;
+}
+function roundRect(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+
+/* ==================== ДАТА ==================== */
+const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const WEEKDAYS=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const REAL_DATE=new Date();
+function dateLabel(){return `${REAL_DATE.getDate()} ${MONTHS[REAL_DATE.getMonth()]} ${REAL_DATE.getFullYear()} · ${WEEKDAYS[REAL_DATE.getDay()]}`;}
+
+/* ==================== 75 ВИДОВ РЫБ ==================== */
+const FISH=[
+  {n:'Карась серебряный',min:0.08,max:0.60,w:22,base:120,m:'fd',l:'pkr',t:{night:.4,morning:1.4,day:1.5,evening:1.1}},
+  {n:'Карась золотой',min:0.08,max:0.70,w:14,base:130,m:'fd',l:'pkr',t:{night:.4,morning:1.4,day:1.5,evening:1.1}},
+  {n:'Плотва обыкновенная',min:0.06,max:0.40,w:30,base:100,m:'fd',l:'psukr',t:{night:.4,morning:1.4,day:1.4,evening:1.2}},
+  {n:'Донская тарань',min:0.10,max:0.60,w:16,base:110,m:'fd',l:'psukr',t:{night:.5,morning:1.3,day:1.3,evening:1.2}},
+  {n:'Вобла',min:0.10,max:0.50,w:12,base:90,m:'fd',l:'sukr',t:{night:.5,morning:1.2,day:1.3,evening:1.3}},
+  {n:'Краснопёрка',min:0.05,max:0.60,w:14,base:105,m:'f',l:'pkkr',t:{night:.3,morning:1.3,day:1.5,evening:1.1}},
+  {n:'Уклейка',min:0.02,max:0.10,w:22,base:60,m:'f',l:'pk',t:{night:.4,morning:1.6,day:1.3,evening:1.0}},
+  {n:'Верхоплавка',min:0.015,max:0.07,w:10,base:55,m:'f',l:'pk',t:{night:.3,morning:1.5,day:1.4,evening:1.0}},
+  {n:'Пескарь',min:0.02,max:0.15,w:16,base:70,m:'fd',l:'rsu',t:{night:.6,morning:1.3,day:1.3,evening:1.2}},
+  {n:'Белопёрый пескарь',min:0.02,max:0.12,w:6,base:75,m:'fd',l:'rsu',t:{night:.6,morning:1.2,day:1.3,evening:1.2}},
+  {n:'Ёрш обыкновенный',min:0.03,max:0.25,w:10,base:80,m:'df',l:'ro',t:{night:1.3,morning:1.0,day:.6,evening:1.1}},
+  {n:'Ёрш-носарь',min:0.06,max:0.25,w:5,base:160,m:'df',l:'ro',t:{night:1.3,morning:1.0,day:.6,evening:1.1}},
+  {n:'Елец',min:0.08,max:0.35,w:10,base:100,m:'f',l:'psukr',t:{night:.5,morning:1.4,day:1.3,evening:1.1}},
+  {n:'Елец Данилевского',min:0.06,max:0.25,w:4,base:150,m:'f',l:'psukr',t:{night:.5,morning:1.4,day:1.3,evening:1.1}},
+  {n:'Густера',min:0.06,max:0.40,w:12,base:90,m:'fd',l:'sukr',t:{night:.5,morning:1.2,day:1.3,evening:1.3}},
+  {n:'Синец',min:0.10,max:0.40,w:8,base:100,m:'fd',l:'sukr',t:{night:.5,morning:1.2,day:1.3,evening:1.3}},
+  {n:'Белоглазка',min:0.10,max:0.45,w:6,base:105,m:'fd',l:'sukr',t:{night:.5,morning:1.2,day:1.3,evening:1.3}},
+  {n:'Подуст',min:0.20,max:0.80,w:5,base:150,m:'f',l:'rsuk',t:{night:.4,morning:1.4,day:1.3,evening:1.1}},
+  {n:'Горчак',min:0.02,max:0.08,w:3,base:50,m:'f',l:'pk',t:{night:.4,morning:1.2,day:1.3,evening:1.0}},
+  {n:'Гольян озёрный',min:0.015,max:0.06,w:4,base:45,m:'f',l:'pk',t:{night:.4,morning:1.3,day:1.2,evening:1.0}},
+  {n:'Щиповка',min:0.01,max:0.04,w:4,base:40,m:'d',l:'rsu',t:{night:.8,morning:1.0,day:1.0,evening:1.0}},
+  {n:'Вьюн',min:0.05,max:0.20,w:6,base:140,m:'d',l:'pkr',t:{night:1.0,morning:1.1,day:1.0,evening:1.0}},
+  {n:'Донской лещ',min:0.40,max:1.80,w:12,base:220,m:'df',l:'osuk',t:{night:1.3,morning:1.2,day:.8,evening:1.5}},
+  {n:'Крупный лещ',min:1.50,max:4.00,w:4,base:350,m:'df',l:'osuk',t:{night:1.3,morning:1.2,day:.8,evening:1.5}},
+  {n:'Подлещик',min:0.20,max:0.60,w:14,base:120,m:'df',l:'osuk',t:{night:1.2,morning:1.2,day:.9,evening:1.4}},
+  {n:'Сазан дикий',min:2.00,max:12.0,w:5,base:420,m:'d',l:'osukr',t:{night:.5,morning:.9,day:1.4,evening:1.4}},
+  {n:'Сазан-прогонистый',min:1.50,max:9.0,w:3,base:380,m:'d',l:'osukr',t:{night:.5,morning:.9,day:1.4,evening:1.4}},
+  {n:'Зеркальный карп',min:0.80,max:6.0,w:5,base:280,m:'d',l:'ouk',t:{night:.4,morning:.8,day:1.5,evening:1.4}},
+  {n:'Голый карп',min:0.80,max:5.0,w:3,base:300,m:'d',l:'ouk',t:{night:.4,morning:.8,day:1.5,evening:1.4}},
+  {n:'Рамчатый карп',min:0.80,max:5.5,w:3,base:320,m:'d',l:'ouk',t:{night:.4,morning:.8,day:1.5,evening:1.4}},
+  {n:'Линь',min:0.20,max:2.50,w:7,base:280,m:'fd',l:'pk',t:{night:.4,morning:1.5,day:1.3,evening:1.0}},
+  {n:'Золотой линь',min:0.25,max:2.20,w:4,base:300,m:'fd',l:'pk',t:{night:.4,morning:1.5,day:1.3,evening:1.0}},
+  {n:'Язь',min:0.20,max:2.00,w:10,base:200,m:'fs',l:'rsu',t:{night:.5,morning:1.5,day:.9,evening:1.2}},
+  {n:'Подъязок',min:0.15,max:0.80,w:8,base:150,m:'fs',l:'rsu',t:{night:.5,morning:1.4,day:1.0,evening:1.2}},
+  {n:'Голавль',min:0.30,max:2.50,w:9,base:240,m:'fs',l:'rs',t:{night:.4,morning:1.5,day:1.0,evening:1.3}},
+  {n:'Жерех',min:0.50,max:5.00,w:4,base:300,m:'s',l:'rsu',t:{night:.3,morning:1.5,day:1.3,evening:.8}},
+  {n:'Чехонь',min:0.10,max:0.80,w:6,base:190,m:'fs',l:'su',t:{night:.3,morning:1.3,day:1.4,evening:1.2}},
+  {n:'Рыбец',min:0.20,max:0.80,w:5,base:210,m:'fs',l:'su',t:{night:.4,morning:1.3,day:1.2,evening:1.1}},
+  {n:'Шемая',min:0.30,max:1.00,w:3,base:380,m:'fs',l:'su',t:{night:.4,morning:1.3,day:1.2,evening:1.1}},
+  {n:'Белый амур',min:2.00,max:20.0,w:1.5,base:450,m:'d',l:'uk',t:{night:.4,morning:.9,day:1.5,evening:1.3}},
+  {n:'Чёрный амур',min:2.00,max:15.0,w:1.2,base:600,m:'d',l:'uk',t:{night:.4,morning:.9,day:1.5,evening:1.3}},
+  {n:'Толстолобик белый',min:2.00,max:20.0,w:1.5,base:420,m:'d',l:'uk',t:{night:.4,morning:1.0,day:1.5,evening:1.2}},
+  {n:'Толстолобик пёстрый',min:2.00,max:18.0,w:1.2,base:440,m:'d',l:'uk',t:{night:.4,morning:1.0,day:1.5,evening:1.2}},
+  {n:'Окунь речной',min:0.06,max:0.60,w:25,base:110,m:'fs',l:'psrk',t:{night:.5,morning:1.4,day:1.2,evening:1.4}},
+  {n:'Окунь-горбач',min:0.50,max:1.50,w:3,base:400,m:'fs',l:'psrk',t:{night:.5,morning:1.4,day:1.2,evening:1.4}},
+  {n:'Судак обыкновенный',min:0.40,max:6.00,w:4,base:350,m:'s',l:'orsuk',t:{night:1.5,morning:.8,day:.4,evening:1.5}},
+  {n:'Судак-берш',min:0.20,max:1.50,w:3,base:300,m:'s',l:'os',t:{night:1.4,morning:.9,day:.5,evening:1.5}},
+  {n:'Щука обыкновенная',min:0.50,max:10.0,w:6,base:280,m:'s',l:'oksu',t:{night:.7,morning:1.5,day:.6,evening:1.4}},
+  {n:'Щука-травянка',min:0.30,max:4.00,w:10,base:220,m:'s',l:'pk',t:{night:.6,morning:1.4,day:1.3,evening:1.3}},
+  {n:'Налим',min:0.30,max:5.00,w:3,base:350,m:'d',l:'or',t:{night:2.0,morning:.6,day:.3,evening:1.0}},
+  {n:'Сом обыкновенный',min:2.00,max:40.0,w:2.5,base:400,m:'ds',l:'osk',t:{night:2.0,morning:.6,day:.4,evening:1.4}},
+  {n:'Сом-альбинос',min:2.00,max:25.0,w:.6,base:800,m:'ds',l:'osk',t:{night:2.0,morning:.6,day:.4,evening:1.4}},
+  {n:'Канальный сомик',min:0.20,max:0.80,w:1.5,base:200,m:'ds',l:'osk',t:{night:1.6,morning:.8,day:.7,evening:1.3}},
+  {n:'Угорь речной',min:0.50,max:2.50,w:1.2,base:450,m:'ds',l:'osk',t:{night:1.8,morning:.7,day:.5,evening:1.2}},
+  {n:'Ротан-головешка',min:0.03,max:0.15,w:6,base:70,m:'fd',l:'pkr',t:{night:.8,morning:1.2,day:1.2,evening:1.1}},
+  {n:'Бычок-кругляк',min:0.02,max:0.10,w:8,base:60,m:'d',l:'rsu',t:{night:.9,morning:1.1,day:1.2,evening:1.1}},
+  {n:'Бычок-песочник',min:0.015,max:0.08,w:7,base:55,m:'d',l:'rsu',t:{night:.9,morning:1.1,day:1.2,evening:1.1}},
+  {n:'Бычок-цуцик',min:0.01,max:0.05,w:4,base:50,m:'d',l:'rsu',t:{night:.9,morning:1.1,day:1.2,evening:1.1}},
+  {n:'Бычок-головач',min:0.03,max:0.15,w:3,base:150,m:'d',l:'rsu',t:{night:1.0,morning:1.0,day:1.0,evening:1.0}},
+  {n:'Подкаменщик',min:0.015,max:0.08,w:3,base:140,m:'d',l:'rsu',t:{night:.8,morning:1.1,day:1.2,evening:1.1}},
+  {n:'Колюшка трёхиглая',min:0.005,max:0.03,w:5,base:40,m:'fd',l:'pk',t:{night:.7,morning:1.2,day:1.3,evening:1.1}},
+  {n:'Донская сельдь',min:0.20,max:0.80,w:4,base:230,m:'s',l:'su',t:{night:.6,morning:1.4,day:1.1,evening:1.2}},
+  {n:'Сельдь-черноспинка',min:0.30,max:1.00,w:2,base:400,m:'s',l:'su',t:{night:.6,morning:1.4,day:1.1,evening:1.2}},
+  {n:'Пузанок донской',min:0.15,max:0.60,w:3,base:220,m:'s',l:'su',t:{night:.6,morning:1.3,day:1.2,evening:1.2}},
+  {n:'Тюлька',min:0.005,max:0.03,w:6,base:35,m:'f',l:'pk',t:{night:.4,morning:1.5,day:1.4,evening:1.0}},
+  {n:'Стерлядь',min:0.20,max:3.00,w:1.5,base:520,m:'d',l:'os',t:{night:1.5,morning:1.0,day:.7,evening:1.3}},
+  {n:'Осётр русский',min:2.00,max:25.0,w:.8,base:900,m:'d',l:'o',t:{night:1.5,morning:1.0,day:.8,evening:1.2}},
+  {n:'Осётр шип',min:2.00,max:20.0,w:.6,base:850,m:'d',l:'o',t:{night:1.5,morning:1.0,day:.8,evening:1.2}},
+  {n:'Севрюга',min:2.00,max:20.0,w:.6,base:880,m:'d',l:'o',t:{night:1.5,morning:1.0,day:.8,evening:1.2}},
+  {n:'Белуга',min:10.0,max:120.0,w:.25,base:2000,m:'d',l:'o',t:{night:1.6,morning:1.0,day:.8,evening:1.3}},
+  {n:'Бестер',min:1.00,max:6.00,w:.8,base:560,m:'d',l:'o',t:{night:1.4,morning:1.0,day:.9,evening:1.2}},
+  {n:'Минога украинская',min:0.03,max:0.15,w:2,base:170,m:'d',l:'rsu',t:{night:1.2,morning:1.0,day:.8,evening:1.1}},
+  {n:'Вырезуб',min:0.50,max:3.00,w:1.5,base:480,m:'d',l:'su',t:{night:1.2,morning:1.1,day:.9,evening:1.3}},
+  {n:'Усач днепровский',min:0.50,max:3.00,w:1.5,base:470,m:'d',l:'su',t:{night:1.2,morning:1.1,day:.9,evening:1.3}},
+  {n:'Речной рак',min:0.05,max:0.30,w:2,base:90,m:'d',l:'orsuk',t:{night:1.6,morning:.9,day:.6,evening:1.2}}
+];
+
+/* ==================== ЛОКАЦИИ ==================== */
+const LOCATIONS=[
+  {id:'p',name:'Тихий плёс',desc:'Мелкий залив с кувшинками',minLevel:1,fee:0,tint:[.88,1.08,.92],reeds:1,lilies:true,rocks:false,trees:.7,cliff:false,village:false},
+  {id:'kr',name:'Кременская',desc:'Вид на станицу с другого берега',minLevel:1,fee:0,tint:[1.05,1.02,.95],reeds:.8,lilies:false,rocks:false,trees:.8,cliff:false,village:true},
+  {id:'s',name:'Шукшинский утёс',desc:'Меловой обрыв над Доном',minLevel:3,fee:40,tint:[.95,1.05,1.04],reeds:.4,lilies:false,rocks:true,trees:.5,cliff:true,village:false},
+  {id:'r',name:'Каменистый перекат',desc:'Быстрина среди камней',minLevel:5,fee:60,tint:[.92,.96,1.15],reeds:.4,lilies:false,rocks:true,trees:.5,cliff:false,village:false},
+  {id:'o',name:'Глубокий омут',desc:'Тёмные ямы под обрывом',minLevel:7,fee:80,tint:[.75,.88,1.02],reeds:.3,lilies:false,rocks:false,trees:.4,cliff:false,village:false},
+  {id:'u',name:'Устье Дона',desc:'Широкая река у Азовского моря',minLevel:9,fee:100,tint:[1.06,1.02,.94],reeds:.5,lilies:false,rocks:false,trees:.3,cliff:false,village:false},
+  {id:'v',name:'Река Волга',desc:'Широкая русская река',minLevel:10,fee:110,tint:[1.02,1.0,.98],reeds:.6,lilies:false,rocks:false,trees:.4,cliff:false,village:false},
+  {id:'bb',name:'Бобровый пляж',desc:'Песчаный берег, бобры',minLevel:8,fee:70,tint:[1.0,1.05,.95],reeds:.8,lilies:false,rocks:false,trees:1.0,cliff:false,village:false}
+];
+
+/* ==================== СНАСТИ ==================== */
+const RODS={
+  float:[{name:'Бамбуковая удочка',price:0,speed:36,minLevel:1},{name:'Стеклопластик',price:800,speed:42,minLevel:2},{name:'Матчевое удилище',price:3500,speed:50,minLevel:4},{name:'Профи-поплавок',price:12000,speed:60,minLevel:7},{name:'Карбон PRO (город)',price:28000,speed:72,minLevel:10}],
+  feeder:[{name:'Стеклянная донка',price:0,speed:32,minLevel:1},{name:'Карбоновая донка',price:1200,speed:38,minLevel:3},{name:'Фидер-про',price:5000,speed:46,minLevel:5},{name:'Хэви-фидер',price:18000,speed:56,minLevel:8},{name:'Турбо-фидер (город)',price:36000,speed:68,minLevel:11}],
+  spin:[{name:'Спиннинг-стекло',price:0,speed:34,minLevel:2},{name:'Спиннинг-карбон',price:1000,speed:40,minLevel:4},{name:'Про-спиннинг',price:4500,speed:48,minLevel:6},{name:'Спиннинг MAX',price:16000,speed:58,minLevel:9},{name:'Спиннинг ELITE (город)',price:32000,speed:70,minLevel:12}],
+};
+const LINES=[
+  {name:'Леска 0.2 мм',price:0,tension:1.00,minLevel:1},
+  {name:'Флюорокарбон 0.3 мм',price:600,tension:.88,minLevel:2},
+  {name:'Плетёнка 0.15 мм',price:2500,tension:.78,minLevel:5},
+  {name:'Плетёнка 0.2 мм (профи)',price:8000,tension:.65,minLevel:8},
+  {name:'Плетёнка 120 кг (город)',price:22000,tension:.52,minLevel:11},
+];
+const BAITS=[
+  {name:'Хлеб',price:0,biteMin:2.2,biteMax:7.2,rareBonus:1.0,minLevel:1},
+  {name:'Червь',price:400,biteMin:1.8,biteMax:5.5,rareBonus:1.3,minLevel:2},
+  {name:'Опарыш',price:1500,biteMin:1.4,biteMax:4.5,rareBonus:1.7,minLevel:4},
+  {name:'Бойли / кукуруза',price:5000,biteMin:1.0,biteMax:3.5,rareBonus:2.2,minLevel:7},
+  {name:'Премиум-микс (город)',price:12000,biteMin:.7,biteMax:2.6,rareBonus:3.0,minLevel:10},
+];
+const LURES=[
+  {name:'Вертушка',price:0,biteMin:1.6,biteMax:5.0,rareBonus:1.0,minLevel:2},
+  {name:'Колебалка',price:400,biteMin:1.4,biteMax:4.2,rareBonus:1.3,minLevel:3},
+  {name:'Воблер',price:1200,biteMin:1.2,biteMax:3.8,rareBonus:1.6,minLevel:5},
+  {name:'Джиг-приманка',price:3000,biteMin:1.0,biteMax:3.2,rareBonus:2.0,minLevel:7},
+  {name:'Поппер',price:6000,biteMin:.9,biteMax:2.8,rareBonus:2.3,minLevel:9},
+  {name:'Джеркбейт',price:12000,biteMin:.8,biteMax:2.4,rareBonus:2.8,minLevel:11},
+];
+const NETS=[
+  {name:'Садок',price:0,cap:10,minLevel:1},
+  {name:'Садок+',price:500,cap:15,minLevel:2},
+  {name:'Садок++',price:1800,cap:22,minLevel:5},
+  {name:'Садок MAX',price:5000,cap:32,minLevel:9},
+  {name:'Садок 100 кг (город)',price:15000,cap:100,minLevel:12},
+];
+const METHODS={float:{name:'Поплавочная',icon:'🎣'},feeder:{name:'Доночная',icon:'🪝'},spin:{name:'Спиннинговая',icon:'🎣'}};
+
+/* ==================== НЕБО/ВОДА ==================== */
+const SKY_KEYS=[{h:0,top:'#0a0f1f',bot:'#121830'},{h:4.5,top:'#0a0f1f',bot:'#121830'},{h:5.5,top:'#2a1a3a',bot:'#c06a4a'},{h:7,top:'#4a6a9a',bot:'#f0a070'},{h:9,top:'#5a9ad0',bot:'#a0d0f0'},{h:13,top:'#4a9ae0',bot:'#b0e0ff'},{h:17,top:'#6090c0',bot:'#f0b070'},{h:19,top:'#8a4a6a',bot:'#ff8a5a'},{h:20.5,top:'#3a1a4a',bot:'#c05a5a'},{h:22,top:'#0a0f1f',bot:'#121830'},{h:24,top:'#0a0f1f',bot:'#121830'}];
+const WATER_KEYS=[{h:0,top:'#0a1a2a',bot:'#050e18'},{h:4.5,top:'#0a1a2a',bot:'#050e18'},{h:5.5,top:'#2a2a4a',bot:'#1a1a2a'},{h:7,top:'#3a5a8a',bot:'#1a2a4a'},{h:9,top:'#4a7ab0',bot:'#1a3a5a'},{h:13,top:'#4a8ac0',bot:'#1a4a6a'},{h:17,top:'#4a7ab0',bot:'#1a3a5a'},{h:19,top:'#6a4a6a',bot:'#2a1a3a'},{h:20.5,top:'#3a2a4a',bot:'#1a0a2a'},{h:22,top:'#0a1a2a',bot:'#050e18'},{h:24,top:'#0a1a2a',bot:'#050e18'}];
+
+/* ==================== СОСТОЯНИЕ ==================== */
+const G={money:0,day:1,hour:6,level:1,xp:0,method:'float',
+  gear:{floatRod:0,feederRod:0,spinRod:0,line:0,bait:0,lure:0,net:0,location:1},
+  keepnet:[],prices:{},records:{},screen:'fish',shopTab:'rod',
+  achievements:{},speciesCaught:{},visitedLocs:{p:true,kr:true},
+  methodCatches:{float:0,feeder:0,spin:0},totalCaught:0,spent:0,recordsBroken:0,
+  busDay:0,cityOpen:false,inCity:false,travelledByBus:false,travelledByBoat:false};
+
+const S={mode:'idle',t:0,float:{x:0,y:0},startFloat:{x:0,y:0},targetFloat:{x:0,y:0},
+  castT:0,waitTime:0,biteTimer:0,fish:null,fishWeight:0,reel:0,tension:0,holding:false,
+  pullTimer:0,pulling:false,resultT:0,message:'',
+  ripples:[],parts:[],stars:[],bankTrees:[],reeds:[],lilies:[],rocks:[],clouds:[],
+  dedSasha:{phrase:'',phraseTimer:0,phrases:[
+    'Терпение, внучок, главное — терпение.','Смотри, как поплавок играет!',
+    'Хорошая сегодня погодка на Дону.','Насаживай червячка получше.',
+    'Эх, красота-то какая! Аж душа поёт.','Крупняк где-то рядом ходит, чует мое сердце.',
+    'Не торопись с подсечкой, дай ему заглотать.','Ты смотри, как клюёт! Настоящий клёв пошёл.',
+    'Вот бы сейчас ушицы наварить!','Спокойно, спокойно, не спугни!'
+  ]}};
+
+/* ==================== 42 ДОСТИЖЕНИЯ ==================== */
+const ACHIEVEMENTS=[
+  {id:'first_fish',cat:'Коллекция',icon:'🐟',name:'Малёк',desc:'Поймать первую рыбу',check:()=>G.totalCaught>=1},
+  {id:'collector_5',cat:'Коллекция',icon:'🐠',name:'Пятёрка',desc:'Поймать 5 разных видов',check:()=>Object.keys(G.speciesCaught).length>=5},
+  {id:'collector_15',cat:'Коллекция',icon:'🎣',name:'Опытный',desc:'Поймать 15 разных видов',check:()=>Object.keys(G.speciesCaught).length>=15},
+  {id:'collector_30',cat:'Коллекция',icon:'🏅',name:'Рыболов-эксперт',desc:'Поймать 30 разных видов',check:()=>Object.keys(G.speciesCaught).length>=30},
+  {id:'collector_50',cat:'Коллекция',icon:'🏆',name:'Мастер видов',desc:'Поймать 50 разных видов',check:()=>Object.keys(G.speciesCaught).length>=50},
+  {id:'collector_all',cat:'Коллекция',icon:'👑',name:'Коллекционер',desc:'Поймать все 75 видов',check:()=>Object.keys(G.speciesCaught).length>=75},
+  {id:'predator',cat:'Коллекция',icon:'🦈',name:'Хищник',desc:'Поймать щуку, судака или жереха',check:()=>G.speciesCaught['Щука обыкновенная']||G.speciesCaught['Судак обыкновенный']||G.speciesCaught['Жерех']||G.speciesCaught['Щука-травянка']||G.speciesCaught['Судак-берш']},
+  {id:'sturgeon',cat:'Коллекция',icon:'🐡',name:'Царская рыба',desc:'Поймать осетра или стерлядь',check:()=>G.speciesCaught['Осётр русский']||G.speciesCaught['Стерлядь']||G.speciesCaught['Осётр шип']||G.speciesCaught['Севрюга']},
+  {id:'beluga',cat:'Коллекция',icon:'🐋',name:'Белуга',desc:'Поймать белугу',check:()=>!!G.speciesCaught['Белуга']},
+  {id:'catfish',cat:'Коллекция',icon:'🐈',name:'Усач',desc:'Поймать сома',check:()=>!!G.speciesCaught['Сом обыкновенный']},
+  {id:'crayfish',cat:'Коллекция',icon:'🦞',name:'Рачок',desc:'Поймать речного рака',check:()=>!!G.speciesCaught['Речной рак']},
+  {id:'trophy_1kg',cat:'Вес',icon:'⚖️',name:'Килограммовик',desc:'Поймать рыбу от 1 кг',check:()=>Object.values(G.records).some(r=>r.weight>=1)},
+  {id:'trophy_3kg',cat:'Вес',icon:'🏋️',name:'Трофей',desc:'Поймать рыбу от 3 кг',check:()=>Object.values(G.records).some(r=>r.weight>=3)},
+  {id:'trophy_10kg',cat:'Вес',icon:'🦣',name:'Гигант',desc:'Поймать рыбу от 10 кг',check:()=>Object.values(G.records).some(r=>r.weight>=10)},
+  {id:'trophy_20kg',cat:'Вес',icon:'🐉',name:'Монстр Дона',desc:'Поймать рыбу от 20 кг',check:()=>Object.values(G.records).some(r=>r.weight>=20)},
+  {id:'record_5',cat:'Вес',icon:'📈',name:'Рекордсмен',desc:'Побить 5 личных рекордов',check:()=>G.recordsBroken>=5},
+  {id:'record_15',cat:'Вес',icon:'📊',name:'Летописец',desc:'Побить 15 личных рекордов',check:()=>G.recordsBroken>=15},
+  {id:'all_locations',cat:'Исследование',icon:'🗺',name:'Путешественник',desc:'Посетить все 8 локаций',check:()=>Object.keys(G.visitedLocs).length>=8},
+  {id:'shukshin',cat:'Исследование',icon:'🏔',name:'Шукшинский утёс',desc:'Поймать рыбу на Шукшинском утёсе',check:()=>G.achievements._shukshinFish===true},
+  {id:'night_hunter',cat:'Исследование',icon:'🌙',name:'Ночной ловец',desc:'Поймать рыбу ночью',check:()=>G.achievements._nightFish===true},
+  {id:'morning_hunter',cat:'Исследование',icon:'🌅',name:'Утренний клёв',desc:'Поймать рыбу утром',check:()=>G.achievements._morningFish===true},
+  {id:'sunset_hunter',cat:'Исследование',icon:'🌇',name:'На зорьке',desc:'Поймать рыбу вечером',check:()=>G.achievements._eveningFish===true},
+  {id:'bus_trip',cat:'Исследование',icon:'🚌',name:'Рейс 06:00',desc:'Уехать на маршрутке в город',check:()=>G.travelledByBus===true},
+  {id:'city_shopper',cat:'Исследование',icon:'🏙',name:'Городской житель',desc:'Купить снасть в городе',check:()=>G.achievements._cityBuy===true},
+  {id:'ferry_ride',cat:'Исследование',icon:'⛴',name:'Паромщик',desc:'Переправиться на пароме',check:()=>G.achievements._ferry===true},
+  {id:'boat_ride',cat:'Исследование',icon:'🛶',name:'Лодочник',desc:'Переплыть Дон на лодке',check:()=>G.travelledByBoat===true},
+  {id:'level_5',cat:'Прогресс',icon:'🎖',name:'Профессионал',desc:'Достичь 5-го уровня',check:()=>G.level>=5},
+  {id:'level_10',cat:'Прогресс',icon:'🎖',name:'Мастер',desc:'Достичь 10-го уровня',check:()=>G.level>=10},
+  {id:'level_15',cat:'Прогресс',icon:'🎖',name:'Ветеран',desc:'Достичь 15-го уровня',check:()=>G.level>=15},
+  {id:'level_20',cat:'Прогресс',icon:'👑',name:'Легенда Дона',desc:'Достичь 20-го уровня',check:()=>G.level>=20},
+  {id:'float_master',cat:'Прогресс',icon:'🎣',name:'Мастер поплавка',desc:'50 рыб на поплавок',check:()=>G.methodCatches.float>=50},
+  {id:'feeder_master',cat:'Прогресс',icon:'🪝',name:'Донный житель',desc:'20 рыб на донку',check:()=>G.methodCatches.feeder>=20},
+  {id:'spin_master',cat:'Прогресс',icon:'🎣',name:'Спиннингист',desc:'20 рыб на спиннинг',check:()=>G.methodCatches.spin>=20},
+  {id:'rich_10k',cat:'Экономика',icon:'💰',name:'Богач',desc:'Накопить 10 000 ₽',check:()=>G.money>=10000},
+  {id:'rich_50k',cat:'Экономика',icon:'💎',name:'Олигарх',desc:'Накопить 50 000 ₽',check:()=>G.money>=50000},
+  {id:'spender_5k',cat:'Экономика',icon:'🛒',name:'Транжира',desc:'Потратить 5 000 ₽ в магазине',check:()=>G.spent>=5000},
+  {id:'spender_30k',cat:'Экономика',icon:'🏦',name:'Меценат',desc:'Потратить 30 000 ₽ в магазине',check:()=>G.spent>=30000},
+  {id:'volga_fish',cat:'Исследование',icon:'🌊',name:'Волга-матушка',desc:'Поймать рыбу на реке Волга',check:()=>G.achievements._volgaFish===true},
+  {id:'beaver_beach',cat:'Исследование',icon:'🦫',name:'Бобровый пляж',desc:'Поймать рыбу на Бобровом пляже',check:()=>G.achievements._beaverFish===true},
+  {id:'quiet_ples',cat:'Исследование',icon:'🌿',name:'Тихий плёс',desc:'Поймать рыбу на Тихом плёсе',check:()=>G.achievements._plesFish===true},
+  {id:'ustye',cat:'Исследование',icon:'🌅',name:'Устье Дона',desc:'Поймать рыбу в Устье Дона',check:()=>G.achievements._ustyeFish===true},
+  {id:'omut',cat:'Исследование',icon:'🕳',name:'Глубокий омут',desc:'Поймать рыбу в Глубоком омуте',check:()=>G.achievements._omutFish===true},
+  {id:'best_day',cat:'Экономика',icon:'📅',name:'Удачный день',desc:'Продать рыбы на 5 000 ₽ за день',check:()=>G.achievements._bestDay>=5000},
+  {id:'angler_100',cat:'Прогресс',icon:'🎣',name:'Сотня',desc:'Поймать 100 рыб',check:()=>G.totalCaught>=100},
+];
+
+/* ==================== ЗВУК ==================== */
+let actx=null, ambientStarted=false;
+function initAudio(){
+  if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(actx&&actx.state==='suspended') actx.resume();
+  if(actx&&!ambientStarted){ startAmbient(); ambientStarted=true; }
+}
+function playBeep(f=600,d=.08,t='square',v=.05){
+  if(!actx) return;
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type=t; o.frequency.value=f;
+  g.gain.setValueAtTime(v,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);
+  o.connect(g); g.connect(actx.destination);
+  o.start(); o.stop(actx.currentTime+d);
+}
+function startAmbient(){
+  const bs=actx.sampleRate*2, buf=actx.createBuffer(1,bs,actx.sampleRate), d=buf.getChannelData(0);
+  let last=0;
+  for(let i=0;i<bs;i++){ const w=Math.random()*2-1; d[i]=(last+.02*w)/1.02; last=d[i]; d[i]*=3.5; }
+  const n=actx.createBufferSource(); n.buffer=buf; n.loop=true;
+  const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=400;
+  const g=actx.createGain(); g.gain.value=.12;
+  const lfo=actx.createOscillator(); lfo.type='sine'; lfo.frequency.value=.1;
+  const lg=actx.createGain(); lg.gain.value=.04;
+  lfo.connect(lg); lg.connect(g.gain);
+  n.connect(f); f.connect(g); g.connect(actx.destination);
+  n.start(); lfo.start();
+  scheduleBirdChirp();
+}
+function scheduleBirdChirp(){
+  if(!actx) return;
+  setTimeout(()=>{
+    if(!actx) return;
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.type='sine';
+    const base=2000+Math.random()*1500;
+    o.frequency.setValueAtTime(base,actx.currentTime);
+    o.frequency.linearRampToValueAtTime(base+800,actx.currentTime+.05);
+    o.frequency.linearRampToValueAtTime(base,actx.currentTime+.1);
+    g.gain.setValueAtTime(0,actx.currentTime);
+    g.gain.linearRampToValueAtTime(.02,actx.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.15);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+.15);
+    scheduleBirdChirp();
+  },4000+Math.random()*10000);
+}
+function playCastSound(){
+  if(!actx) return;
+  const o=actx.createOscillator(),g=actx.createGain(); o.type='sine';
+  o.frequency.setValueAtTime(800,actx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(200,actx.currentTime+.3);
+  g.gain.setValueAtTime(.03,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.3);
+  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+.3);
+}
+function playBiteSound(){
+  if(!actx) return;
+  const bs=actx.sampleRate*.2, buf=actx.createBuffer(1,bs,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<bs;i++) d[i]=Math.random()*2-1;
+  const n=actx.createBufferSource(); n.buffer=buf;
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=800;
+  const g=actx.createGain();
+  g.gain.setValueAtTime(.1,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.2);
+  n.connect(f); f.connect(g); g.connect(actx.destination);
+  n.start(); n.stop(actx.currentTime+.2);
+  setTimeout(()=>playBeep(950,.08,'square',.06),50);
+}
+let lastReelClick=0;
+function playReelClick(){
+  if(!actx) return;
+  const now=actx.currentTime; if(now-lastReelClick<.08) return; lastReelClick=now;
+  const o=actx.createOscillator(),g=actx.createGain(); o.type='square'; o.frequency.value=3000;
+  g.gain.setValueAtTime(.015,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.02);
+  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+.02);
+}
+function playCatchSound(){
+  if(!actx) return;
+  [523.25,659.25,783.99,1046.50].forEach((f,i)=>{
+    const o=actx.createOscillator(),g=actx.createGain(); o.type='sine'; o.frequency.value=f;
+    const st=actx.currentTime+i*.08;
+    g.gain.setValueAtTime(.05,st);
+    g.gain.exponentialRampToValueAtTime(.0001,st+.2);
+    o.connect(g); g.connect(actx.destination); o.start(st); o.stop(st+.2);
+  });
+}
+function playEscapeSound(){
+  if(!actx) return;
+  const o=actx.createOscillator(),g=actx.createGain(); o.type='sawtooth';
+  o.frequency.setValueAtTime(300,actx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(100,actx.currentTime+.3);
+  g.gain.setValueAtTime(.05,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.3);
+  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+.3);
+}
+function playLevelUpSound(){ if(!actx) return; playBeep(1200,.1,'sine',.08); setTimeout(()=>playBeep(1500,.2,'sine',.08),100); }
+
+/* ==================== TOAST ==================== */
+function showToast(icon,title,desc){
+  const el=document.createElement('div'); el.className='toast';
+  el.innerHTML=`<div class="toastIcon">${icon}</div><div><div class="toastTitle">${title}</div><div class="toastDesc">${desc}</div></div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>{el.classList.remove('show'); setTimeout(()=>el.remove(),450);},3200);
+}
+
+/* ==================== ДОСТИЖЕНИЯ / СОХРАНЕНИЕ ==================== */
+function checkAchievements(){
+  let newUnlock=false;
+  for(const a of ACHIEVEMENTS){
+    if(!G.achievements[a.id]&&a.check()){
+      G.achievements[a.id]=true; newUnlock=true;
+      setTimeout(()=>{
+        showToast(a.icon,'🏆 '+a.name,a.desc);
+        playBeep(1400,.12,'sine',.07);
+        setTimeout(()=>playBeep(1700,.16,'sine',.05),130);
+      },newUnlock?300:0);
+    }
+  }
+  if(newUnlock){ save(); if(G.screen==='ach') renderAch(); }
+}
+function save(){
+  try{
+    localStorage.setItem('rybalka-don-v6',JSON.stringify({
+      money:G.money,day:G.day,hour:G.hour,method:G.method,
+      level:G.level,xp:G.xp,gear:G.gear,keepnet:G.keepnet,prices:G.prices,records:G.records,
+      achievements:G.achievements,speciesCaught:G.speciesCaught,visitedLocs:G.visitedLocs,
+      methodCatches:G.methodCatches,totalCaught:G.totalCaught,spent:G.spent,recordsBroken:G.recordsBroken,
+      busDay:G.busDay,travelledByBus:G.travelledByBus,travelledByBoat:G.travelledByBoat
+    }));
+  }catch(e){}
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem('rybalka-don-v6')||localStorage.getItem('rybalka-don-v5')||'{}');
+    if(d.money!==undefined){
+      G.money=d.money||0; G.day=d.day||1; G.hour=d.hour||6;
+      G.level=d.level||1; G.xp=d.xp||0; G.method=d.method||'float';
+      G.gear=Object.assign(G.gear,d.gear||{});
+      G.keepnet=d.keepnet||[]; G.prices=d.prices||{}; G.records=d.records||{};
+      G.achievements=d.achievements||{}; G.speciesCaught=d.speciesCaught||{};
+      G.visitedLocs=d.visitedLocs||{p:true,kr:true};
+      G.methodCatches=Object.assign({float:0,feeder:0,spin:0},d.methodCatches||{});
+      G.totalCaught=d.totalCaught||0; G.spent=d.spent||0; G.recordsBroken=d.recordsBroken||0;
+      G.busDay=d.busDay||0; G.travelledByBus=!!d.travelledByBus; G.travelledByBoat=!!d.travelledByBoat;
+    }
+  }catch(e){}
+  if(Object.keys(G.prices).length===0) updatePrices();
+}
+
+/* ==================== ЭКОНОМИКА ==================== */
+function updatePrices(){ FISH.forEach(f=>{ G.prices[f.n]=Math.round(f.base*(.8+Math.random()*.5)); }); }
+function fishValue(f){
+  const price=G.prices[f.name]||(FISH.find(x=>x.n===f.name)||{base:100}).base;
+  return Math.round(f.weight*price);
+}
+function onNewDay(){
+  updatePrices(); save(); G.achievements._bestDay=0;
+  if(G.screen==='market') renderMarket();
+  if(G.screen==='records') renderRecords();
+  updateHUD();
+}
+
+/* ==================== ВРЕМЯ ==================== */
+function updateTime(dt){
+  G.hour+=dt/20;
+  while(G.hour>=24){ G.hour-=24; G.day++; onNewDay(); }
+}
+
+/* ==================== HUD ==================== */
+function updateHUD(){
+  const cap=NETS[G.gear.net].cap;
+  elStats.innerHTML=`🎖 Ур. <b class="lvl">${G.level}</b> · 💰 <b>${fmtMoney(G.money)}</b> · 🪣 ${G.keepnet.length}/${cap}`;
+  const need=xpNeeded(G.level);
+  elXpFill.style.width=Math.min(100,(G.xp/need)*100)+'%';
+  elXpText.textContent=`XP ${G.xp}/${need}`;
+  const loc=LOCATIONS[G.gear.location];
+  elLine2.textContent=`📍 ${loc.name} · День ${G.day} · ${fmtTime(G.hour)} ${timeName(G.hour)}`;
+  elLine3.textContent=`📅 ${dateLabel()}`;
+  locBtn.textContent=`📍 ${loc.name}`;
+  const h=G.hour;
+  const nearBus=(h>=5.9&&h<=6.2)&&(G.busDay!==G.day);
+  busBtn.style.display=nearBus?'inline-block':'none';
+}
+
+/* ==================== СЦЕНА ==================== */
+function initDecor(){
+  S.stars=[]; for(let i=0;i<70;i++) S.stars.push({x:Math.random(),y:Math.random()*.85,r:.5+Math.random()*1.4,phase:Math.random()*Math.PI*2});
+  S.clouds=[]; for(let i=0;i<5;i++) S.clouds.push({x:Math.random(),y:.1+Math.random()*.4,s:.6+Math.random()*.7,sp:.005+Math.random()*.01});
+  S.bankTrees=[]; for(let i=0;i<7;i++) S.bankTrees.push({x:.05+i*.14+(Math.random()-.5)*.03,type:Math.random()<.6?'willow':'poplar',scale:.7+Math.random()*.5});
+}
+function buildLocationDecor(){
+  const loc=LOCATIONS[G.gear.location];
+  S.reeds=[]; S.lilies=[]; S.rocks=[];
+  const rc=Math.floor(20*loc.reeds);
+  for(let i=0;i<rc;i++){ const left=i<rc/2; S.reeds.push({x:left?(.01+Math.random()*.08):(.91+Math.random()*.08),h:40+Math.random()*70,sway:Math.random()*Math.PI*2}); }
+  if(loc.lilies) for(let i=0;i<8;i++) S.lilies.push({x:.15+Math.random()*.7,y:wy+50+Math.random()*(H-wy-120),r:10+Math.random()*8});
+  if(loc.rocks) for(let i=0;i<12;i++) S.rocks.push({x:Math.random(),y:wy+30+Math.random()*(H-wy-100),r:6+Math.random()*12,h:4+Math.random()*8});
+}
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth; H=window.innerHeight;
+  canvas.width=Math.floor(W*DPR); canvas.height=Math.floor(H*DPR);
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  wy=H*.42;
+  if(S.mode==='idle'||S.mode==='waiting'||S.mode==='bite'){ S.float.x=W*.5; S.float.y=wy+Math.min(140,(H-wy)*.45); }
+  buildLocationDecor();
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,200));
+
+/* ==================== РЫБАЛКА ==================== */
+function rodTip(){return {x:W*.22,y:H*.30};}
+function canFish(){return G.keepnet.length<NETS[G.gear.net].cap;}
+function currentRod(){return G.method==='float'?RODS.float[G.gear.floatRod]:G.method==='feeder'?RODS.feeder[G.gear.feederRod]:RODS.spin[G.gear.spinRod];}
+function currentLure(){return G.method==='spin'?LURES[G.gear.lure]:BAITS[G.gear.bait];}
+function xpNeeded(lv){return 50+(lv-1)*40;}
+function addXp(amount){
+  G.xp+=amount;
+  while(G.xp>=xpNeeded(G.level)){ G.xp-=xpNeeded(G.level); G.level++; showMessage(`🎉 Уровень ${G.level}!`); playLevelUpSound(); }
+}
+function pickFish(){
+  const tod=timeOfDay(G.hour), loc=LOCATIONS[G.gear.location];
+  const m=G.method==='float'?'f':G.method==='feeder'?'d':'s';
+  const cand=FISH.filter(f=>f.m.includes(m)&&f.l.includes(loc.id));
+  if(cand.length===0) return null;
+  const lure=currentLure();
+  const weights=cand.map(f=>{let w=f.w*f.t[tod]; if(f.w<=8) w*=lure.rareBonus; return w;});
+  const total=weights.reduce((a,b)=>a+b,0);
+  let r=Math.random()*total, chosen=cand[0];
+  for(let i=0;i<cand.length;i++){ r-=weights[i]; if(r<=0){chosen=cand[i];break;} }
+  const w=chosen.min+(chosen.max-chosen.min)*Math.pow(Math.random(),2.2);
+  return {fish:chosen,weight:Math.round(w*100)/100};
+}
+function startCast(){
+  if(!canFish()){ showMessage('Садок полон — продай рыбу'); return; }
+  const tip=rodTip();
+  S.mode='casting'; S.castT=0;
+  S.startFloat={x:tip.x,y:tip.y};
+  S.targetFloat={x:W*(.32+Math.random()*.42),y:wy+55+Math.random()*Math.min(150,(H-wy)*.5)};
+  S.float={...S.startFloat};
+  playCastSound();
+}
+function hookFish(){
+  const result=pickFish();
+  if(!result){ missFish(); return; }
+  S.fish=result.fish; S.fishWeight=result.weight;
+  S.mode='reeling'; S.reel=0; S.tension=12;
+  S.pullTimer=.7+Math.random()*.8; S.pulling=false;
+  playBiteSound();
+  if(navigator.vibrate) navigator.vibrate(60);
+}
+function catchFish(){
+  const f={name:S.fish.n,weight:S.fishWeight};
+  G.keepnet.push(f); G.totalCaught++; G.methodCatches[G.method]++;
+  G.speciesCaught[S.fish.n]=true;
+  const loc=LOCATIONS[G.gear.location], tod=timeOfDay(G.hour);
+  if(loc.id==='s') G.achievements._shukshinFish=true;
+  if(tod==='night') G.achievements._nightFish=true;
+  if(tod==='morning') G.achievements._morningFish=true;
+  if(tod==='evening') G.achievements._eveningFish=true;
+  if(loc.id==='v') G.achievements._volgaFish=true;
+  if(loc.id==='bb') G.achievements._beaverFish=true;
+  if(loc.id==='p') G.achievements._plesFish=true;
+  if(loc.id==='u') G.achievements._ustyeFish=true;
+  if(loc.id==='o') G.achievements._omutFish=true;
+  const xpGain=Math.round(5+f.weight*10+(S.fish.base||100)*.05);
+  addXp(xpGain);
+  let isRecord=false;
+  const prev=G.records[S.fish.n];
+  if(!prev||f.weight>prev.weight){ G.records[S.fish.n]={weight:f.weight,location:loc.name,day:G.day,method:METHODS[G.method].name}; isRecord=true; G.recordsBroken++; }
+  S.mode='caught'; S.resultT=3.5;
+  const svgCode=svgFish[S.fish.n]||svgFish['default'];
+  elFishImg.src=svgPrefix+encodeURIComponent(svgCode);
+  elFName.textContent=f.name;
+  elFWeight.textContent=fmtWeight(f.weight);
+  elFValue.textContent=`+${fmtMoney(fishValue(f))} · +${xpGain} XP`;
+  elNewRec.style.display=isRecord?'block':'none';
+  elCard.classList.add('show');
+  updateHUD(); save(); playCatchSound();
+  setTimeout(checkAchievements,400);
+}
+function escapeFish(){ S.mode='escaped'; S.resultT=1.8; S.message='Леска не выдержала!'; elCard.classList.remove('show'); playEscapeSound(); }
+function missFish(){ S.mode='missed'; S.resultT=1.6; S.message='Сорвалась!'; playEscapeSound(); }
+function toIdle(){ S.mode='idle'; S.fish=null; S.reel=0; S.tension=0; elCard.classList.remove('show'); }
+function showMessage(msg){ S.message=msg; elHint.textContent=msg; elHint.classList.add('warn'); clearTimeout(showMessage._t); showMessage._t=setTimeout(()=>{elHint.classList.remove('warn');},1800); }
+function handleTap(){
+  switch(S.mode){
+    case 'idle': startCast(); break;
+    case 'bite': hookFish(); break;
+    case 'caught': case 'escaped': case 'missed': toIdle(); break;
+  }
+}
+
+/* ==================== ЭКРАНЫ ==================== */
+function switchScreen(s){
+  if(s===G.screen) return;
+  if(G.screen==='fish'&&S.mode!=='idle') toIdle();
+  elCard.classList.remove('show');
+  G.screen=s;
+  [...elNav.children].forEach(b=>b.classList.toggle('active',b.dataset.screen===s));
+  panelNet.classList.toggle('hidden',s!=='net');
+  panelShop.classList.toggle('hidden',s!=='shop');
+  panelMarket.classList.toggle('hidden',s!=='market');
+  panelRecords.classList.toggle('hidden',s!=='records');
+  panelAch.classList.toggle('hidden',s!=='ach');
+  if(s==='net') renderNet();
+  if(s==='shop') renderShop();
+  if(s==='market') renderMarket();
+  if(s==='records') renderRecords();
+  if(s==='ach') renderAch();
+}
+
+/* ==================== САДОК ==================== */
+function renderNet(){
+  const cap=NETS[G.gear.net].cap;
+  let html=`<h2>🪣 Садок</h2><div class="sub">${G.keepnet.length} / ${cap} рыб${G.keepnet.length>=cap?' · <span style="color:#ffb03a">ПОЛОН</span>':''}</div>`;
+  if(G.keepnet.length===0){ html+=`<div class="empty">Садок пуст.<br>Иди на рыбалку!</div>`; }
+  else{
+    G.keepnet.forEach(f=>{html+=`<div class="fishRow"><div><span class="name">${f.name}</span><span class="wt">${fmtWeight(f.weight)}</span></div><span class="price">${fmtMoney(fishValue(f))}</span></div>`;});
+    html+=`<button class="bigBtn" data-goto-market>Продать на рынке →</button>`;
+  }
+  panelNet.innerHTML=html;
+}
+panelNet.addEventListener('click',e=>{if(e.target.closest('[data-goto-market]')) switchScreen('market');});
+
+/* ==================== МАГАЗИН ==================== */
+function renderShop(){
+  const savelySvg=`<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="45" r="25" fill="#e0b090"/><path d="M30,50 Q50,80 70,50 Q50,65 30,50" fill="#a0a0a0"/><path d="M25,30 Q50,10 75,30 L80,40 L20,40 Z" fill="#4a5a6a"/><circle cx="40" cy="40" r="3" fill="#111"/><circle cx="60" cy="40" r="3" fill="#111"/></svg>`;
+  const tab=G.shopTab;
+  let html=`<div class="savelyBox"><div class="savelyAvatar">${savelySvg}</div><div><div style="font-weight:700;color:#ffd166;font-size:14px;">Крёстный Савелий</div><div style="font-size:11px;opacity:0.8;line-height:1.3;">«Здорово, братишка! Снасти — лучшие на Дону!»</div></div></div>`;
+  html+=`<h2>🏪 Лавка Савелия</h2><div class="sub">🎖 Ур. ${G.level} · 💰 ${fmtMoney(G.money)}</div>`;
+  html+=`<div class="tabs">`;
+  [{k:'rod',n:'🎣 Удилища'},{k:'line',n:'🧵 Лески'},{k:'bait',n:'🪱 Наживки'},{k:'lure',n:'✨ Блёсна'},{k:'net',n:'🪣 Садки'}].forEach(t=>{
+    html+=`<button data-tab="${t.k}" class="${tab===t.k?'active':''}">${t.n}</button>`;
+  });
+  html+=`</div>`;
+  if(tab==='rod'){
+    ['float','feeder','spin'].forEach(method=>{
+      html+=`<div class="sectionTitle">${METHODS[method].icon} ${METHODS[method].name} ловля</div>`;
+      html+=renderItemList(RODS[method],method+'Rod',item=>`Скорость вываживания: ${item.speed}`);
+    });
+  } else if(tab==='line') html+=renderItemList(LINES,'line',item=>`Прочность: ${Math.round((1-item.tension)*100)}%`);
+  else if(tab==='bait') html+=renderItemList(BAITS,'bait',item=>`Клёв: ${item.biteMin.toFixed(1)}–${item.biteMax.toFixed(1)}с · бонус ×${item.rareBonus}`);
+  else if(tab==='lure') html+=renderItemList(LURES,'lure',item=>`Клёв: ${item.biteMin.toFixed(1)}–${item.biteMax.toFixed(1)}с · бонус ×${item.rareBonus}`);
+  else if(tab==='net') html+=renderItemList(NETS,'net',item=>`Вместимость: ${item.cap} рыб`);
+  panelShop.innerHTML=html;
+}
+function renderItemList(items,gearKey,descFn){
+  const cur=G.gear[gearKey]; let html='';
+  items.forEach((item,i)=>{
+    const owned=i<=cur, current=i===cur, levelOk=G.level>=item.minLevel;
+    const canBuy=!owned&&i===cur+1&&levelOk&&G.money>=item.price;
+    let btn='';
+    if(current) btn=`<span class="price" style="color:#4ade80">✓ Используется</span>`;
+    else if(owned) btn=`<span class="price" style="color:#4ade80">✓ Куплено</span>`;
+    else if(!levelOk) btn=`<span class="price" style="color:#a78bfa">🔒 Ур. ${item.minLevel}</span>`;
+    else if(i===cur+1) btn=canBuy?`<button class="btn buy" data-buy="${gearKey}:${i}">Купить</button>`:`<span class="price">${fmtMoney(item.price)}</span>`;
+    else btn=`<span class="price" style="opacity:.4">🔒 ${fmtMoney(item.price)}</span>`;
+    const extra=!levelOk?` <span style="color:#a78bfa">(с ур. ${item.minLevel})</span>`:'';
+    html+=`<div class="card ${current?'current':owned?'owned':''} ${!levelOk?'locked':''}"><div class="row"><div><div class="title">${item.name}</div><div class="desc">${descFn(item)}${extra}</div></div>${btn}</div></div>`;
+  });
+  return html;
+}
+panelShop.addEventListener('click',e=>{
+  const tabBtn=e.target.closest('[data-tab]');
+  if(tabBtn){ G.shopTab=tabBtn.dataset.tab; renderShop(); return; }
+  const buyBtn=e.target.closest('[data-buy]');
+  if(buyBtn){
+    const [k,idx]=buyBtn.dataset.buy.split(':'); const i=parseInt(idx);
+    let items;
+    if(k==='floatRod') items=RODS.float; else if(k==='feederRod') items=RODS.feeder;
+    else if(k==='spinRod') items=RODS.spin; else if(k==='line') items=LINES;
+    else if(k==='bait') items=BAITS; else if(k==='lure') items=LURES; else if(k==='net') items=NETS;
+    if(!items) return;
+    const item=items[i];
+    if(G.level<item.minLevel) return;
+    if(G.money>=item.price&&G.gear[k]===i-1){
+      G.money-=item.price; G.spent+=item.price; G.gear[k]=i;
+      if(G.inCity) G.achievements._cityBuy=true;
+      save(); renderShop(); updateHUD(); playBeep(720,.08,'sine',.05); checkAchievements();
+    }
+  }
+});
+
+/* ==================== РЫНОК ==================== */
+function renderMarket(){
+  const total=G.keepnet.reduce((s,f)=>s+fishValue(f),0);
+  let html=`<h2>💰 Рынок</h2><div class="sub">День ${G.day} · ${fmtTime(G.hour)} · ${timeName(G.hour)}</div>`;
+  html+=`<div style="margin:4px 0 14px;padding:12px;background:rgba(255,255,255,.04);border-radius:12px;"><div style="font-size:11px;opacity:.65;margin-bottom:8px;font-weight:600;">Цены сегодня (₽/кг):</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;">`;
+  FISH.forEach(f=>{ html+=`<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0;"><span>${f.n}</span><span style="color:#ffd166;font-weight:600;">${G.prices[f.n]||f.base}</span></div>`; });
+  html+=`</div></div>`;
+  if(G.keepnet.length===0) html+=`<div class="empty">Садок пуст.<br>Сначала поймай рыбу!</div>`;
+  else{
+    html+=`<div style="margin:10px 0 6px;font-size:12px;opacity:.7;font-weight:600;">Твой улов:</div>`;
+    G.keepnet.forEach(f=>{ html+=`<div class="fishRow"><div><span class="name">${f.name}</span><span class="wt">${fmtWeight(f.weight)}</span></div><span class="price">${fmtMoney(fishValue(f))}</span></div>`; });
+    html+=`<button class="bigBtn" data-sell>Продать всё за ${fmtMoney(total)}</button>`;
+  }
+  panelMarket.innerHTML=html;
+}
+panelMarket.addEventListener('click',e=>{
+  if(e.target.closest('[data-sell]')){
+    const total=G.keepnet.reduce((s,f)=>s+fishValue(f),0);
+    G.money+=total; G.keepnet=[];
+    G.achievements._bestDay=(G.achievements._bestDay||0)+total;
+    save(); renderMarket(); updateHUD();
+    playBeep(880,.1,'sine',.06); setTimeout(()=>playBeep(1200,.14,'sine',.05),100);
+    checkAchievements();
+  }
+});
+
+/* ==================== РЕКОРДЫ ==================== */
+function renderRecords(){
+  let html=`<h2>🏆 Книга рекордов</h2><div class="sub">Твои лучшие уловы по весу</div>`;
+  const rec=FISH.filter(f=>G.records[f.n]);
+  if(rec.length===0) html+=`<div class="empty">Пока ни одного рекорда.<br>Лови рыбу — рекорды записываются автоматически!</div>`;
+  else{
+    rec.sort((a,b)=>G.records[b.n].weight-G.records[a.n].weight);
+    rec.forEach(f=>{const r=G.records[f.n]; html+=`<div class="recordItem"><div><div class="rn">${f.n}</div><div class="rt">📍 ${r.location} · День ${r.day} · ${r.method}</div></div><div class="rw">${fmtWeight(r.weight)}</div></div>`;});
+  }
+  const unrec=FISH.filter(f=>!G.records[f.n]);
+  if(unrec.length>0) html+=`<div style="margin-top:16px;font-size:11px;opacity:.55;padding:0 4px;">Ещё не поймано (${unrec.length}): ${unrec.map(f=>f.n).join(', ')}</div>`;
+  panelRecords.innerHTML=html;
+}
+
+/* ==================== ДОСТИЖЕНИЯ ==================== */
+function renderAch(){
+  const total=ACHIEVEMENTS.length;
+  const unlocked=ACHIEVEMENTS.filter(a=>G.achievements[a.id]).length;
+  const speciesTotal=FISH.length, speciesGot=Object.keys(G.speciesCaught).length;
+  let html=`<h2>🎖 Достижения</h2><div class="sub">${unlocked} из ${total} разблокировано</div>`;
+  html+=`<div class="achProg"><div class="achProgTop"><span>Коллекция рыб</span><span>${speciesGot} / ${speciesTotal}</span></div><div class="achProgBar"><div class="achProgFill" style="width:${(speciesGot/speciesTotal)*100}%"></div></div></div>`;
+  html+=`<div class="achProg"><div class="achProgTop"><span>Всего достижений</span><span>${unlocked} / ${total}</span></div><div class="achProgBar"><div class="achProgFill" style="width:${(unlocked/total)*100}%"></div></div></div>`;
+  const cats={}; ACHIEVEMENTS.forEach(a=>{if(!cats[a.cat]) cats[a.cat]=[]; cats[a.cat].push(a);});
+  for(const cat in cats){
+    html+=`<div class="achCat">${cat}</div><div class="achGrid">`;
+    cats[cat].forEach(a=>{
+      const un=!!G.achievements[a.id];
+      html+=`<div class="achCard ${un?'unlocked':'locked'}"><div class="achIcon">${un?a.icon:'🔒'}</div><div class="achInfo"><div class="achName">${a.name}</div><div class="achDesc">${a.desc}</div></div></div>`;
+    });
+    html+='</div>';
+  }
+  panelAch.innerHTML=html;
+}
+
+/* ==================== МАРШРУТКА / ПАРОМ / ЛОДКА ==================== */
+function goToCity(){
+  if(G.busDay===G.day){ showMessage('Маршрутка уже уехала сегодня'); return; }
+  G.busDay=G.day; G.travelledByBus=true; G.achievements._ferry=true;
+  travelEl.classList.add('show');
+  travelText.textContent='🚌 Маршрутка 06:00 · Выезд из станицы';
+  travelSub.textContent='По дороге — паромная переправа через Дон';
+  animateBoatSequence(()=>{
+    G.inCity=true; travelEl.classList.remove('show'); openCityPanel();
+    save(); updateHUD(); checkAchievements();
+  });
+}
+function backFromCity(){
+  travelEl.classList.add('show');
+  travelText.textContent='🚌 Возвращение в станицу';
+  travelSub.textContent='Обратная дорога через паром';
+  animateBoatSequence(()=>{ G.inCity=false; travelEl.classList.remove('show'); save(); updateHUD(); });
+}
+function animateBoatSequence(done){
+  let t=0; const duration=4.2;
+  const startX=150, midX=80, midY=155, midX2=250, midY2=160;
+  const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+  function step(){
+    t+=.016;
+    const u=Math.min(1,t/duration);
+    let bx, by;
+    if(u<.45){
+      const p=ease(u/.45);
+      bx=lerp(startX,midX,p); by=lerp(160,midY,p)-Math.sin(p*Math.PI)*8;
+      travelSub.textContent='Лодочник везёт вас вверх по течению...';
+    } else if(u<.85){
+      const p=ease((u-.45)/.4);
+      bx=lerp(midX,midX2,p); by=lerp(midY,midY2,p)+Math.sin(p*Math.PI)*4;
+      travelSub.textContent='Разворот и переправа на другой берег...';
+    } else {
+      const p=ease((u-.85)/.15);
+      bx=lerp(midX2,430,p); by=lerp(midY2,160,p);
+      travelSub.textContent='Прибытие...';
+    }
+    travelBoat.setAttribute('transform',`translate(${bx-200},${by-160})`);
+    if(u<1) requestAnimationFrame(step);
+    else done();
+  }
+  requestAnimationFrame(step);
+}
+function openCityPanel(){
+  overlayInner.innerHTML=`
+    <h3>🏙 Город · Премиум-магазин «Донской Арсенал»</h3>
+    <div style="font-size:12px;opacity:.7;margin-bottom:10px;">Только в городе — лучшие снасти. Цены высокие, но оно того стоит.</div>
+    <div class="card current"><div class="row"><div><div class="title">Карбон PRO (поплавок)</div><div class="desc">Скорость 72 · Ур. 10</div></div><span class="price">28 000 ₽</span></div></div>
+    <div class="card current"><div class="row"><div><div class="title">Турбо-фидер</div><div class="desc">Скорость 68 · Ур. 11</div></div><span class="price">36 000 ₽</span></div></div>
+    <div class="card current"><div class="row"><div><div class="title">Спиннинг ELITE</div><div class="desc">Скорость 70 · Ур. 12</div></div><span class="price">32 000 ₽</span></div></div>
+    <div class="card current"><div class="row"><div><div class="title">Плетёнка 120 кг</div><div class="desc">Прочность 48% · Ур. 11</div></div><span class="price">22 000 ₽</span></div></div>
+    <div class="card current"><div class="row"><div><div class="title">Садок 100 кг</div><div class="desc">Вместимость 100 рыб · Ур. 12</div></div><span class="price">15 000 ₽</span></div></div>
+    <button class="bigBtn" data-back-city style="background:#475569;margin-top:10px;">Вернуться в станицу</button>
+  `;
+  overlay.classList.add('show');
+}
+overlay.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('[data-back-city]')){ overlay.classList.remove('show'); backFromCity(); return; }
+  if(t.classList.contains('show')){ overlay.classList.remove('show'); return; }
+});
+busBtn.addEventListener('click',()=>{ initAudio(); goToCity(); });
+
+/* ==================== ВВОД ==================== */
+function onDown(e){
+  if(e.cancelable) e.preventDefault();
+  initAudio();
+  if(G.screen!=='fish') return;
+  if(e.target.closest('#nav')||e.target.closest('.panel')||e.target.closest('#methodBar')||e.target.closest('#locBar')||e.target.closest('#overlay')||e.target.closest('#travel')||e.target.closest('#minimap')) return;
+  S.holding=true; handleTap();
+}
+function onUp(e){ if(e.cancelable) e.preventDefault(); S.holding=false; }
+document.addEventListener('pointerdown',onDown,{passive:false});
+document.addEventListener('pointerup',onUp,{passive:false});
+document.addEventListener('pointercancel',onUp,{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+elNav.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-screen]');
+  if(btn){ initAudio(); switchScreen(btn.dataset.screen); }
+});
+methodBar.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-method]'); if(!btn) return;
+  initAudio();
+  if(G.method===btn.dataset.method) return;
+  if(S.mode!=='idle') toIdle();
+  G.method=btn.dataset.method;
+  [...methodBar.children].forEach(b=>b.classList.toggle('active',b.dataset.method===G.method));
+  save();
+});
+locBtn.addEventListener('click',()=>{ initAudio(); showLocationPicker(); });
+
+function showLocationPicker(){
+  let html=`<h3>📍 Выбрать локацию</h3>`;
+  LOCATIONS.forEach((loc,i)=>{
+    const current=G.gear.location===i, levelOk=G.level>=loc.minLevel, canPay=G.money>=loc.fee;
+    let action='';
+    if(current) action=`<span style="color:#4ade80;font-weight:600;font-size:11px;">✓ Здесь</span>`;
+    else if(!levelOk) action=`<span style="color:#a78bfa;font-weight:600;font-size:11px;">🔒 Ур. ${loc.minLevel}</span>`;
+    else if(loc.fee>0&&!canPay) action=`<span style="color:#f87171;font-weight:600;font-size:11px;">${loc.fee} ₽</span>`;
+    else action=`<button class="btn" data-goto-loc="${i}" style="font-size:11px;">${loc.fee>0?`Перейти (${loc.fee} ₽)`:'Перейти'}</button>`;
+    const feeLabel=(loc.fee>0&&!current)?` · <span style="color:#ffd166">${loc.fee} ₽</span>`:'';
+    const lvlLabel=!levelOk?` · <span style="color:#a78bfa">с ур. ${loc.minLevel}</span>`:'';
+    html+=`<div class="locItem ${current?'current':''} ${!levelOk?'locked':''}"><div><div class="ln">${loc.name}</div><div class="ld">${loc.desc}${feeLabel}${lvlLabel}</div></div><div style="text-align:right;white-space:nowrap;">${action}</div></div>`;
+  });
+  html+=`<button class="bigBtn" style="background:#475569;margin-top:10px;" data-close>Закрыть</button>`;
+  overlayInner.innerHTML=html;
+  overlay.classList.add('show');
+}
+overlay.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.classList.contains('show')||t.closest('[data-close]')){ overlay.classList.remove('show'); return; }
+  const gotoBtn=t.closest('[data-goto-loc]');
+  if(gotoBtn){
+    const i=parseInt(gotoBtn.dataset.gotoLoc), loc=LOCATIONS[i];
+    if(G.level<loc.minLevel) return;
+    if(G.money<loc.fee){ showMessage('Недостаточно денег на проезд'); return; }
+    if(G.gear.location!==i){
+      G.money-=loc.fee; G.gear.location=i; G.visitedLocs[loc.id]=true;
+      if(S.mode!=='idle') toIdle();
+      buildLocationDecor(); save(); updateHUD();
+      if(loc.fee>0) playBeep(600,.08,'sine',.04);
+      setTimeout(checkAchievements,200);
+    }
+    overlay.classList.remove('show');
+  }
+});
+
+/* ==================== ОБНОВЛЕНИЕ ==================== */
+function updateVisuals(dt){
+  for(let i=S.ripples.length-1;i>=0;i--){const r=S.ripples[i]; r.r+=dt*26; r.a-=dt*.9; if(r.a<=0) S.ripples.splice(i,1);}
+  for(let i=S.parts.length-1;i>=0;i--){const p=S.parts[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*dt; p.life-=dt; if(p.life<=0) S.parts.splice(i,1);}
+  for(const c of S.clouds){c.x+=c.sp*dt; if(c.x>1.1) c.x=-.1;}
+  if(S.dedSasha.phraseTimer>0) S.dedSasha.phraseTimer-=dt;
+}
+function updateFishing(dt){
+  switch(S.mode){
+    case 'casting':{
+      S.castT+=dt; const p=Math.min(1,S.castT/.55), e=1-Math.pow(1-p,3);
+      S.float.x=lerp(S.startFloat.x,S.targetFloat.x,e);
+      S.float.y=lerp(S.startFloat.y,S.targetFloat.y,e)-Math.sin(p*Math.PI)*90;
+      if(p>=1){
+        S.mode='waiting'; const lure=currentLure();
+        S.waitTime=lure.biteMin+Math.random()*(lure.biteMax-lure.biteMin);
+        for(let i=0;i<7;i++) S.parts.push({x:S.float.x,y:S.float.y,vx:(Math.random()-.5)*70,vy:-40-Math.random()*70,life:.5+Math.random()*.3});
+      }
+      break;
+    }
+    case 'waiting':{
+      S.waitTime-=dt;
+      if(S.waitTime<=0){ S.mode='bite'; S.biteTimer=1.3; S.ripples.push({x:S.float.x,y:S.float.y,r:6,a:1}); playBiteSound(); setTimeout(()=>{if(S.mode==='bite') playBiteSound();},120); }
+      break;
+    }
+    case 'bite':{ S.biteTimer-=dt; if(S.biteTimer<=0) missFish(); break; }
+    case 'reeling':{
+      const w=S.fishWeight, power=.7+Math.min(1.3,w*.12);
+      const rod=currentRod(), line=LINES[G.gear.line];
+      const reelSpeed=rod.speed/(1+w*.06), tensionMult=line.tension;
+      S.pullTimer-=dt;
+      if(S.pullTimer<=0){ if(S.pulling){S.pulling=false;S.pullTimer=.75+Math.random()*1.1;} else {S.pulling=true;S.pullTimer=.35+Math.random()*.75;} }
+      if(S.holding){ S.reel+=dt*reelSpeed; S.tension+=dt*(20+(S.pulling?45*power:0))*tensionMult; playReelClick(); }
+      else{ S.tension-=dt*40; if(S.pulling) S.reel-=dt*5; }
+      S.tension=clamp(S.tension,0,100); S.reel=clamp(S.reel,0,100);
+      const tip=rodTip(), k=S.reel/100;
+      S.float.x=lerp(S.targetFloat.x,tip.x+30,k); S.float.y=lerp(S.targetFloat.y,tip.y+70,k);
+      if(S.tension>=100){ escapeFish(); break; }
+      if(S.reel>=100){ catchFish(); break; }
+      break;
+    }
+    case 'caught': case 'escaped': case 'missed':{ S.resultT-=dt; if(S.resultT<=0) toIdle(); break; }
+  }
+}
+function update(dt){
+  S.t+=dt; updateTime(dt); updateVisuals(dt);
+  if(G.screen==='fish') updateFishing(dt);
+  updateHUD();
+}
+
+/* ==================== РЕАЛИСТИЧНАЯ ОТРИСОВКА ==================== */
+let noiseCanvas=null;
+function getNoise(){
+  if(noiseCanvas) return noiseCanvas;
+  const c=document.createElement('canvas'); c.width=128; c.height=128;
+  const g=c.getContext('2d'); const img=g.createImageData(128,128);
+  for(let i=0;i<img.data.length;i+=4){ const v=120+Math.random()*80; img.data[i]=v; img.data[i+1]=v; img.data[i+2]=v; img.data[i+3]=28; }
+  g.putImageData(img,0,0); noiseCanvas=c; return c;
+}
+
+function drawSky(){
+  const sky=getColors(SKY_KEYS,G.hour);
+  const grad=ctx.createLinearGradient(0,0,0,wy);
+  grad.addColorStop(0,sky.top); grad.addColorStop(.65,sky.bot); grad.addColorStop(1,sky.bot);
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,wy);
+
+  const haze=ctx.createLinearGradient(0,wy*.75,0,wy);
+  haze.addColorStop(0,'rgba(255,220,180,0)'); haze.addColorStop(1,'rgba(255,220,180,.22)');
+  ctx.fillStyle=haze; ctx.fillRect(0,wy*.75,W,wy*.25);
+
+  const night=G.hour<5||G.hour>21;
+  if(night){
+    ctx.fillStyle='#fff';
+    S.stars.forEach(s=>{
+      const tw=.5+.5*Math.sin(S.t*1.8+s.phase);
+      ctx.globalAlpha=tw*.9;
+      ctx.beginPath(); ctx.arc(s.x*W,s.y*wy*.95,s.r,0,Math.PI*2); ctx.fill();
+    });
+    ctx.globalAlpha=1;
+  } else {
+    S.clouds.forEach(c=>{
+      const cx=c.x*W, cy=c.y*wy, s=c.s*50;
+      const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,s*1.6);
+      cg.addColorStop(0,'rgba(255,255,255,.22)'); cg.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=cg; ctx.beginPath(); ctx.ellipse(cx,cy,s*1.6,s*.7,0,0,Math.PI*2); ctx.fill();
+    });
+  }
+
+  if(!night){
+    const t=clamp((G.hour-5)/16,0,1);
+    const sx=W*(.1+t*.8), sy=wy-Math.sin(t*Math.PI)*wy*.78;
+    const glow=ctx.createRadialGradient(sx,sy,0,sx,sy,Math.min(W,H)*.4);
+    glow.addColorStop(0,'rgba(255,240,200,.65)');
+    glow.addColorStop(.25,'rgba(255,210,140,.28)');
+    glow.addColorStop(1,'rgba(255,190,130,0)');
+    ctx.fillStyle=glow; ctx.fillRect(0,0,W,wy);
+    ctx.fillStyle=G.hour<7||G.hour>19?'#ffb070':'#fff6d8';
+    ctx.beginPath(); ctx.arc(sx,sy,Math.min(W,H)*.048,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,220,160,.15)';
+    ctx.beginPath(); ctx.moveTo(sx-30,wy); ctx.lineTo(sx+30,wy); ctx.lineTo(sx+60,H); ctx.lineTo(sx-60,H); ctx.closePath(); ctx.fill();
+  } else {
+    let hh=G.hour<5?G.hour+24:G.hour;
+    const t=clamp((hh-21)/8,0,1);
+    const mx=W*(.1+t*.8), my=wy-Math.sin(t*Math.PI)*wy*.72;
+    const glow=ctx.createRadialGradient(mx,my,0,mx,my,Math.min(W,H)*.25);
+    glow.addColorStop(0,'rgba(220,230,255,.4)'); glow.addColorStop(1,'rgba(220,230,255,0)');
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(mx,my,Math.min(W,H)*.25,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#f0f4ff'; ctx.beginPath(); ctx.arc(mx,my,Math.min(W,H)*.032,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(180,190,210,.55)';
+    ctx.beginPath(); ctx.arc(mx-4,my-3,Math.min(W,H)*.009,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx+5,my+4,Math.min(W,H)*.007,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function drawCliff(){
+  const cw=W*.3, ch=H*.45;
+  ctx.fillStyle='#cfc7b3';
+  ctx.beginPath();
+  ctx.moveTo(-10,wy+30); ctx.lineTo(-10,wy-ch);
+  ctx.lineTo(cw*.12,wy-ch-8); ctx.lineTo(cw*.3,wy-ch*.86);
+  ctx.lineTo(cw*.52,wy-ch*.7); ctx.lineTo(cw*.72,wy-ch*.52);
+  ctx.lineTo(cw*.9,wy-ch*.28); ctx.lineTo(cw,wy-10);
+  ctx.lineTo(cw,wy+30); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(80,70,50,.35)';
+  ctx.beginPath();
+  ctx.moveTo(cw*.52,wy-ch*.7); ctx.lineTo(cw*.72,wy-ch*.52);
+  ctx.lineTo(cw*.9,wy-ch*.28); ctx.lineTo(cw,wy-10);
+  ctx.lineTo(cw,wy+30); ctx.lineTo(cw*.52,wy+30); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#2a4a2a';
+  ctx.beginPath();
+  ctx.moveTo(-10,wy-ch); ctx.lineTo(cw*.12,wy-ch-8); ctx.lineTo(cw*.3,wy-ch*.86);
+  ctx.lineTo(cw*.52,wy-ch*.7); ctx.lineTo(cw*.52,wy-ch*.7-7);
+  ctx.lineTo(cw*.3,wy-ch*.86-7); ctx.lineTo(cw*.12,wy-ch-14);
+  ctx.lineTo(-10,wy-ch-6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(120,105,80,.35)'; ctx.lineWidth=1.2;
+  for(let i=0;i<6;i++){
+    const x0=cw*(.06+i*.14), y0=wy-ch*(.92-i*.1);
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0-cw*.04,wy-ch*.4); ctx.lineTo(x0+cw*.02,wy); ctx.stroke();
+  }
+}
+
+function drawVillage(){
+  const night=G.hour<5||G.hour>21;
+  const baseY=wy-14;
+  for(let i=0;i<6;i++){
+    const hx=W*.15+i*W*.13+Math.sin(i*2)*6;
+    const hy=baseY-Math.sin(i*1.3)*4;
+    const w=22+Math.sin(i*2.3)*8, h=14+Math.cos(i*1.7)*5;
+    ctx.fillStyle=night?'#0a1220':'#3a2a1e';
+    ctx.fillRect(hx,hy-h,w,h);
+    ctx.fillStyle=night?'#050a14':'#6a3a2a';
+    ctx.beginPath(); ctx.moveTo(hx-3,hy-h); ctx.lineTo(hx+w/2,hy-h-11); ctx.lineTo(hx+w+3,hy-h); ctx.closePath(); ctx.fill();
+    if(night&&Math.random()<.6){
+      ctx.fillStyle='rgba(255,200,100,.8)';
+      ctx.fillRect(hx+w*.3,hy-h*.6,3,3); ctx.fillRect(hx+w*.6,hy-h*.6,3,3);
+    }
+  }
+  const cx=W*.55, ch=34;
+  ctx.fillStyle=night?'#0a1220':'#e8e4d8';
+  ctx.fillRect(cx,baseY-ch,20,ch);
+  ctx.beginPath(); ctx.arc(cx+10,baseY-ch,10,Math.PI,0); ctx.fill();
+  ctx.fillStyle=night?'#2a2a1a':'#d8c37a';
+  ctx.beginPath(); ctx.ellipse(cx+10,baseY-ch-4,7,9,0,0,Math.PI*2); ctx.fill();
+  ctx.fillRect(cx+9.5,baseY-ch-20,1.5,10);
+  ctx.fillRect(cx+6,baseY-ch-16,8,1.5);
+  ctx.fillStyle=night?'#666':'#c9a94a';
+  ctx.fillRect(cx+9.5,baseY-ch-26,1.5,8);
+  ctx.fillRect(cx+7,baseY-ch-23,6,1.5);
+  for(let i=0;i<5;i++){
+    const ph=(S.t*.35+i*.2)%1;
+    const px=W*(.18+i*.14);
+    ctx.globalAlpha=(1-ph)*.35;
+    ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(px+ph*20,baseY-20-ph*50,3+ph*10,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawBank(){
+  const loc=LOCATIONS[G.gear.location];
+  const night=G.hour<5||G.hour>21;
+  const golden=(G.hour>17||G.hour<7);
+  const bankCol=night?'#050a14':golden?'#8a5a2a':'#2a4a2a';
+  const farCol=night?'#0a1220':golden?'#b8743a':'#3a5a3a';
+
+  ctx.fillStyle=farCol; ctx.globalAlpha=.6;
+  ctx.beginPath(); ctx.moveTo(0,wy);
+  for(let x=0;x<=W;x+=10){ const h=8+Math.sin(x*.008)*5+Math.sin(x*.021)*3; ctx.lineTo(x,wy-Math.max(0,h)); }
+  ctx.lineTo(W,wy); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha=1;
+
+  const trees=S.bankTrees.filter((_,i)=>i/Math.max(1,S.bankTrees.length)<loc.trees+.15);
+  trees.forEach(t=>{
+    if(loc.cliff&&t.x<.32) return;
+    const x=t.x*W, y=wy, s=t.scale*Math.min(W,H)/700;
+    ctx.fillStyle='rgba(0,0,0,.18)';
+    ctx.beginPath(); ctx.ellipse(x,wy+6*s,18*s,4*s,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=night?'#050a14':'#3a2a1a';
+    if(t.type==='willow'){
+      ctx.beginPath(); ctx.moveTo(x-2*s,y); ctx.lineTo(x-1.5*s,y-32*s); ctx.lineTo(x+1.5*s,y-32*s); ctx.lineTo(x+2*s,y); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.moveTo(x-3*s,y); ctx.lineTo(x+3*s,y); ctx.lineTo(x,y-12*s); ctx.closePath(); ctx.fill();
+    }
+    const cg=ctx.createRadialGradient(x,y-46*s,0,x,y-46*s,30*s);
+    if(t.type==='willow'){
+      cg.addColorStop(0,night?'rgba(8,14,8,.9)':golden?'rgba(180,120,50,.9)':'rgba(40,80,40,.9)');
+      cg.addColorStop(1,night?'rgba(4,8,4,.9)':golden?'rgba(120,70,30,.9)':'rgba(20,40,20,.9)');
+    } else {
+      cg.addColorStop(0,night?'rgba(10,18,10,.9)':golden?'rgba(200,140,60,.9)':'rgba(50,90,50,.9)');
+      cg.addColorStop(1,night?'rgba(4,8,4,.9)':golden?'rgba(120,70,30,.9)':'rgba(20,40,20,.9)');
+    }
+    ctx.fillStyle=cg;
+    if(t.type==='willow'){
+      ctx.beginPath(); ctx.ellipse(x,y-46*s,26*s,34*s,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=night?'#050a14':golden?'#5a3a1a':'#1a2a1a'; ctx.lineWidth=1.5*s;
+      for(let i=-3;i<=3;i++){
+        ctx.beginPath(); ctx.moveTo(x+i*7*s,y-48*s); ctx.quadraticCurveTo(x+i*11*s,y-25*s,x+i*9*s,y-8*s); ctx.stroke();
+      }
+    } else {
+      ctx.beginPath(); ctx.ellipse(x,y-46*s,12*s,38*s,0,0,Math.PI*2); ctx.fill();
+    }
+  });
+
+  ctx.fillStyle=bankCol;
+  ctx.beginPath(); ctx.moveTo(0,wy);
+  for(let x=0;x<=W;x+=6){ const h=14+Math.sin(x*.013)*9+Math.sin(x*.037)*5+Math.sin(x*.11)*2; ctx.lineTo(x,wy-Math.max(0,h)); }
+  ctx.lineTo(W,wy); ctx.closePath(); ctx.fill();
+
+  if(loc.village) drawVillage();
+  if(loc.cliff) drawCliff();
+}
+
+function drawWater(){
+  const loc=LOCATIONS[G.gear.location];
+  const wat=getColors(WATER_KEYS,G.hour);
+  const night=G.hour<5||G.hour>21;
+  const golden=(G.hour>17||G.hour<7);
+
+  const grad=ctx.createLinearGradient(0,wy,0,H);
+  grad.addColorStop(0,applyTint(wat.top,loc.tint));
+  grad.addColorStop(.4,applyTint(wat.top,loc.tint));
+  grad.addColorStop(1,applyTint(wat.bot,loc.tint));
+  ctx.fillStyle=grad; ctx.fillRect(0,wy,W,H-wy);
+
+  const noise=getNoise();
+  ctx.globalAlpha=.06;
+  ctx.fillStyle=ctx.createPattern(noise,'repeat');
+  ctx.fillRect(0,wy,W,H-wy);
+  ctx.globalAlpha=1;
+
+  const refl=ctx.createLinearGradient(0,wy,0,wy+120);
+  refl.addColorStop(0,golden?'rgba(255,180,100,.35)':'rgba(180,210,240,.25)');
+  refl.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=refl; ctx.fillRect(0,wy,W,120);
+
+  let rx=0, rc='rgba(255,200,120,.3)';
+  if(!night){ const t=clamp((G.hour-5)/16,0,1); rx=W*(.1+t*.8); rc=golden?'rgba(255,140,80,.45)':'rgba(255,220,160,.25)'; }
+  else { let hh=G.hour<5?G.hour+24:G.hour; const t=clamp((hh-21)/8,0,1); rx=W*(.1+t*.8); rc='rgba(220,230,255,.2)'; }
+  const rg=ctx.createRadialGradient(rx,wy,0,rx,wy,W*.35);
+  rg.addColorStop(0,rc); rg.addColorStop(1,'transparent');
+  ctx.fillStyle=rg; ctx.beginPath(); ctx.ellipse(rx,wy,W*.22,130,0,0,Math.PI*2); ctx.fill();
+
+  const wa=night?.05:.09;
+  ctx.strokeStyle=`rgba(200,225,245,${wa})`;
+  for(let i=0;i<14;i++){
+    const yy=wy+15+i*((H-wy-25)/14);
+    if(yy>H) break;
+    const persp=i/14;
+    ctx.lineWidth=.6+persp*1.4;
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=8){
+      const yo=Math.sin(x*.02+S.t*.9+i*.6)*(2+persp*3.5)+Math.sin(x*.05-S.t*1.4+i)*(1+persp*2);
+      if(x===0) ctx.moveTo(x,yy+yo); else ctx.lineTo(x,yy+yo);
+    }
+    ctx.stroke();
+  }
+
+  S.lilies.forEach(l=>{
+    const sway=Math.sin(S.t*1.5+l.x)*2;
+    ctx.fillStyle='rgba(40,90,50,.9)';
+    ctx.beginPath(); ctx.ellipse(l.x,l.y+sway,l.r,l.r*.5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(60,120,70,.7)';
+    ctx.beginPath(); ctx.ellipse(l.x-2,l.y+sway-1,l.r*.6,l.r*.3,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,200,220,.95)';
+    ctx.beginPath(); ctx.arc(l.x+l.r*.3,l.y+sway+l.r*.1,l.r*.18,0,Math.PI*2); ctx.fill();
+  });
+
+  S.rocks.forEach(r=>{
+    ctx.fillStyle='rgba(0,0,0,.3)';
+    ctx.beginPath(); ctx.ellipse(r.x*W+2,r.y+r.h*.6,r.r*1.1,r.h*.5,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(50,60,75,.9)';
+    ctx.beginPath(); ctx.ellipse(r.x*W,r.y,r.r,r.h,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(120,140,160,.4)';
+    ctx.beginPath(); ctx.ellipse(r.x*W-r.r*.25,r.y-r.h*.35,r.r*.5,r.h*.35,0,0,Math.PI*2); ctx.fill();
+  });
+
+  for(const r of S.ripples){
+    ctx.strokeStyle=`rgba(200,235,255,${Math.max(0,r.a)*.7})`;
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(r.x,r.y,r.r,r.r*.32,0,0,Math.PI*2); ctx.stroke();
+  }
+  for(const p of S.parts){
+    ctx.fillStyle=`rgba(200,235,255,${clamp(p.life*2,0,.85)})`;
+    ctx.beginPath(); ctx.arc(p.x,p.y,2.2,0,Math.PI*2); ctx.fill();
+  }
+
+  if(golden){
+    const fog=ctx.createLinearGradient(0,wy,0,wy+80);
+    fog.addColorStop(0,'rgba(255,230,200,.18)'); fog.addColorStop(1,'rgba(255,230,200,0)');
+    ctx.fillStyle=fog; ctx.fillRect(0,wy,W,80);
+  }
+}
+
+function drawReeds(){
+  S.reeds.forEach(r=>{
+    const x=r.x*W, sway=Math.sin(S.t*1.4+r.sway)*4;
+    ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(x+4,H); ctx.quadraticCurveTo(x+4+sway*.5,H-r.h*.5,x+4+sway,H-r.h); ctx.stroke();
+    ctx.strokeStyle='rgba(15,22,15,.95)'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(x,H); ctx.quadraticCurveTo(x+sway*.5,H-r.h*.5,x+sway,H-r.h); ctx.stroke();
+    ctx.fillStyle='rgba(30,35,25,.95)';
+    ctx.beginPath(); ctx.ellipse(x+sway,H-r.h,2.5,7,0,0,Math.PI*2); ctx.fill();
+  });
+}
+
+function drawRodAndLine(){
+  const tip=rodTip();
+  if(S.mode!=='idle'&&S.mode!=='caught'&&S.mode!=='escaped'&&S.mode!=='missed'&&G.screen==='fish'){
+    ctx.strokeStyle='rgba(235,245,255,.55)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(tip.x,tip.y); ctx.quadraticCurveTo((tip.x+S.float.x)/2,tip.y+30,S.float.x,S.float.y); ctx.stroke();
+  }
+  ctx.lineCap='round';
+  ctx.strokeStyle='#3a2a1a'; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.moveTo(-25,H+50); ctx.lineTo(W*.13,H*.56); ctx.stroke();
+  ctx.strokeStyle='#5a4020'; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.moveTo(W*.13,H*.56); ctx.lineTo(tip.x,tip.y); ctx.stroke();
+  ctx.strokeStyle='rgba(255,240,200,.35)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(W*.13,H*.56); ctx.lineTo(tip.x,tip.y); ctx.stroke();
+  ctx.strokeStyle='#c9a97a'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(W*.205,tip.y+8); ctx.lineTo(tip.x,tip.y); ctx.stroke();
+  ctx.fillStyle='#1a1a1a'; ctx.beginPath(); ctx.arc(W*.13,H*.56,8,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#333'; ctx.beginPath(); ctx.arc(W*.13,H*.56,4,0,Math.PI*2); ctx.fill();
+}
+
+function drawFloat(){
+  if(S.mode==='idle'||S.mode==='caught'||S.mode==='escaped'||S.mode==='missed') return;
+  let x=S.float.x, y=S.float.y;
+  if(S.mode==='waiting') y+=Math.sin(S.t*3)*2.5;
+  else if(S.mode==='bite'){ y+=15+Math.sin(S.t*32)*5; if(Math.random()<.25) S.ripples.push({x,y,r:3,a:.8}); }
+  else if(S.mode==='reeling') y+=Math.sin(S.t*9)*2;
+  const s=Math.min(W,H)*.042;
+  ctx.fillStyle='rgba(0,0,0,.3)';
+  ctx.beginPath(); ctx.ellipse(x,y+s*.55,s*.9,s*.25,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#ff5555'; ctx.lineWidth=Math.max(1.5,s*.12);
+  ctx.beginPath(); ctx.moveTo(x,y-s*1.75); ctx.lineTo(x,y-s*.35); ctx.stroke();
+  ctx.fillStyle='#e83a3a'; ctx.beginPath(); ctx.arc(x,y,s*.5,Math.PI,0); ctx.fill();
+  ctx.fillStyle='#f2f2f2'; ctx.beginPath(); ctx.arc(x,y,s*.5,0,Math.PI); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.65)';
+  ctx.beginPath(); ctx.ellipse(x-s*.15,y-s*.2,s*.1,s*.18,-.4,0,Math.PI*2); ctx.fill();
+}
+
+function drawBars(){
+  if(S.mode!=='reeling') return;
+  const bw=Math.min(W*.72,460), bh=11, bx=(W-bw)/2, by=H-108;
+  ctx.font='600 11px system-ui,sans-serif'; ctx.textAlign='left';
+  ctx.fillStyle='rgba(0,0,0,.5)'; roundRect(bx,by,bw,bh,6); ctx.fill();
+  const g1=ctx.createLinearGradient(bx,0,bx+bw,0);
+  g1.addColorStop(0,'#4fd47a'); g1.addColorStop(1,'#8ef0a4');
+  ctx.fillStyle=g1; roundRect(bx,by,Math.max(0,bw*S.reel/100),bh,6); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.8)'; ctx.fillText('ВЫВАЖИВАНИЕ',bx,by-6);
+  const by2=by+26;
+  ctx.fillStyle='rgba(0,0,0,.5)'; roundRect(bx,by2,bw,bh,6); ctx.fill();
+  const t=S.tension/100;
+  ctx.fillStyle=t>.75?'#ff4d4d':t>.5?'#ffb03a':'#4fb8ff';
+  roundRect(bx,by2,Math.max(0,bw*t),bh,6); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.8)'; ctx.fillText('НАТЯЖЕНИЕ',bx,by2-6);
+}
+
+function updateHint(){
+  if(G.screen!=='fish'){ elHint.style.opacity='0'; return; }
+  elHint.style.opacity='1';
+  let text='', bite=false;
+  switch(S.mode){
+    case 'idle': if(!canFish()){ text='Садок полон — продай рыбу'; elHint.classList.add('warn'); } else { text='Нажми, чтобы забросить'; elHint.classList.remove('warn'); } break;
+    case 'casting': text='Заброс...'; break;
+    case 'waiting': text='Ждём поклёвки...'; break;
+    case 'bite': text='ПОДСЕКАЙ!'; bite=true; break;
+    case 'reeling': text='Держи — тяни. Отпускай, когда краснеет'; break;
+    case 'caught': text=''; break;
+    default: text=S.message;
+  }
+  if(elHint.textContent!==text) elHint.textContent=text;
+  elHint.classList.toggle('bite',bite);
+}
+
+function render(){
+  ctx.clearRect(0,0,W,H);
+  drawSky(); drawBank(); drawWater(); drawReeds();
+  drawRodAndLine(); drawFloat(); drawBars();
+  updateHint();
+}
+
+/* ==================== SVG РЫБ ==================== */
+const svgPrefix="data:image/svg+xml;utf8,";
+function makeFishSVG(color='#7aa6c2'){
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><path d="M10,25 Q40,8 75,18 L92,15 L92,35 L75,32 Q40,42 10,25 Z" fill="${color}"/><circle cx="20" cy="23" r="2.5" fill="#111"/><path d="M20,25 L10,20 L10,30 Z" fill="${color}"/></svg>`;
+}
+const svgFish=new Proxy({},{
+  get(target,prop){
+    if(prop==='default') return makeFishSVG('#888');
+    return makeFishSVG(pick(['#7a8d84','#a9b8c4','#d4a373','#6b8e23','#c28b52','#b8c6d1','#6b705c','#5c8550']));
+  }
+});
+
+/* ==================== МИНИ-КАРТА ==================== */
+window.toggleMinimap=function(){ document.getElementById('minimap').classList.toggle('expanded'); };
+
+/* ==================== ЦИКЛ ==================== */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  update(dt); render();
+  requestAnimationFrame(loop);
+}
+
+/* ==================== СТАРТ ==================== */
+initDecor(); resize(); load(); buildLocationDecor(); updateHUD();
+[...methodBar.children].forEach(b=>b.classList.toggle('active',b.dataset.method===G.method));
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
